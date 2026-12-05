@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/images/bestq-logo.png" alt="Best-Q Institute Logo" width="240">
+</p>
+
 # BestQ DMS — ISO Document Management System
 
 Sistem Manajemen Dokumen (Document Management System) berbasis web untuk mendukung pendampingan, pengelolaan, verifikasi, dan audit kesiapan dokumen standar ISO (seperti ISO 9001:2015 dan ISO 21001:2018) di seluruh unit kerja organisasi, terintegrasi langsung dengan Google Drive dan notifikasi email.

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Sistem Manajemen Dokumen ISO' }} - BestQ ISO DMS</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/bestq-logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#f0f3f8] text-slate-800 font-sans antialiased h-full text-sm selection:bg-blue-100 selection:text-blue-900">
@@ -13,15 +14,14 @@
     {{-- Simple Clean Guest Layout --}}
     <div class="min-h-screen flex flex-col justify-between bg-[#f0f3f8] p-4 sm:p-6">
         <header class="max-w-7xl w-full mx-auto bg-white rounded-2xl py-3.5 px-6 shadow-sm border border-slate-200/70 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-extrabold text-sm shadow-xs">
-                    BQ
-                </div>
-                <div class="flex flex-col">
-                    <span class="text-base font-bold text-slate-900 flex items-center gap-1.5 leading-none">
-                        BestQ <span class="text-blue-600 font-semibold text-xs tracking-wide uppercase bg-blue-50 px-1.5 py-0.5 rounded-md border border-blue-100">DMS</span>
+            <div class="flex items-center gap-3.5">
+                <img src="{{ asset('images/bestq-logo.png') }}" alt="Best-Q Institute" class="h-10 w-auto object-contain shrink-0">
+                <div class="h-7 w-px bg-slate-200 hidden sm:block"></div>
+                <div class="hidden sm:flex flex-col">
+                    <span class="text-xs font-bold text-blue-700 tracking-wide uppercase leading-none">
+                        ISO DMS
                     </span>
-                    <span class="text-[11px] font-medium text-slate-400 leading-tight">ISO Document & Drive Link Management</span>
+                    <span class="text-[11px] font-medium text-slate-400 leading-tight mt-0.5">Document &amp; Google Drive Management</span>
                 </div>
             </div>
         </header>
@@ -48,16 +48,15 @@
                class="fixed inset-y-0 left-0 z-50 w-64 bg-white border border-slate-200/80 rounded-2xl flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 lg:static transition-all duration-200 ease-in-out shadow-sm lg:shadow-xs overflow-hidden">
             
             {{-- Brand Logo --}}
-            <div class="h-18 flex items-center justify-between px-5 border-b border-slate-100 shrink-0">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 group">
-                    <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-extrabold text-sm shadow-xs group-hover:bg-blue-700 transition">
-                        BQ
-                    </div>
-                    <div class="flex flex-col">
-                        <span class="leading-none text-base font-bold text-slate-900 flex items-center gap-1.5">
-                            BestQ <span class="text-blue-600 font-semibold text-[10px] tracking-wider uppercase bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">DMS</span>
+            <div class="h-18 flex items-center justify-between px-4 border-b border-slate-100 shrink-0">
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0 group">
+                    <img src="{{ asset('images/bestq-logo.png') }}" alt="Best-Q Institute" class="h-9 w-auto object-contain shrink-0">
+                    <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+                    <div class="flex flex-col min-w-0">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-blue-700 leading-none">
+                            DMS
                         </span>
-                        <span class="text-[10px] font-medium text-slate-400 leading-tight mt-0.5">Sistem Dokumen ISO</span>
+                        <span class="text-[10px] font-medium text-slate-400 leading-tight mt-0.5 truncate">Dokumen ISO</span>
                     </div>
                 </a>
 
