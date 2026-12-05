@@ -1,58 +1,170 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# BestQ DMS — ISO Document Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem Manajemen Dokumen (Document Management System) berbasis web untuk mendukung pendampingan, pengelolaan, verifikasi, dan audit kesiapan dokumen standar ISO (seperti ISO 9001:2015 dan ISO 21001:2018) di seluruh unit kerja organisasi, terintegrasi langsung dengan Google Drive dan notifikasi email.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Manajemen Standar & Proyek ISO
+- **Master Standar ISO & Template Klausul**: Kelola standar ISO beserta daftar folder wajib (*required*) dan opsional (*optional*).
+- **Master Organisasi, Unit Kerja (Department), & Pengguna**: Pemisahan data multi-organisasi dengan hak akses berbasis peran (*Role-Based Access Control*).
+- **Otomatisasi Struktur Folder Proyek**: Saat proyek ISO dibuat, seluruh folder wajib langsung digenerate dan didistribusikan ke setiap unit kerja terkait, serta mendukung penambahan folder opsional maupun folder kustom.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Pengumpulan & Review Dokumen Terintegrasi
+- **Workspace Master-Detail per Unit Kerja**: Konsultan dan Admin Organisasi dapat meninjau dokumen per unit kerja lengkap dengan pencarian folder, filter status (`Semua`, `Menunggu Review`, `Revisi`, `Disetujui`), dan toggle sembunyikan folder kosong.
+- **Side-by-Side In-App Review**: Pratinjau berkas Google Drive langsung di dalam aplikasi sambil menyetujui (*Approve*) atau meminta revisi (*Request Revision*) beserta catatan review secara *real-time* tanpa reload halaman.
+- **Portal PIC Unit Kerja (`My Folders`)**: PIC setiap unit kerja hanya melihat folder proyek yang menjadi tanggung jawabnya, dapat mengunggah berkas baru, serta memperbaiki dokumen yang berstatus *Perlu Revisi*.
 
-## Learning Laravel
+### 3. Integrasi Google Drive OAuth 2.0 (Per Proyek)
+- Koneksi Google Drive independen per proyek ISO menggunakan OAuth 2.0 (scope non-sensitif `drive.file` dan `userinfo.email`) dengan penyimpanan token terenkripsi.
+- **On-Demand Folder Provisioning**: Struktur folder otomatis dibuat di Google Drive proyek (`BestQ DMS - [Proyek] / [Kode - Unit Kerja] / [Nama Folder Klausul]`) saat berkas pertama diunggah.
+- Mendukung dua mode penyerahan dokumen: **Upload File Langsung ke Google Drive** atau **Tautkan URL Google Drive** secara manual.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 4. Dashboard Tugas & Kesiapan Unit
+- **Tugas Saya (`/my-tasks`)**:
+  - Untuk **PIC Unit Kerja**: menampilkan daftar dokumen yang perlu direvisi dan folder wajib yang masih kosong.
+  - Untuk **Consultant Admin / Organization Admin**: menampilkan antrean review terprioritas (pengajuan baru vs pengajuan ulang revisi) serta peringatan proyek yang belum terhubung ke Google Drive.
+- **Kesiapan Unit (`/readiness`)**: memantau persentase kelengkapan dan verifikasi dokumen setiap unit kerja (diurutkan dari unit yang paling tertinggal), dilengkapi filter cepat, tombol **Ingatkan PIC**, dan ekspor laporan **CSV** (UTF-8 BOM, siap dibuka di Excel).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 5. Notifikasi In-App, Email, & Audit Trail
+- **Notifikasi Real-Time & Email**: Notifikasi lonceng di aplikasi dan pengiriman email otomatis saat dokumen diajukan, direview (disetujui/perlu revisi), maupun saat admin mengirim pengingat kesiapan ke PIC unit kerja.
+- **Log Aktivitas (`/activity-logs`)**: Pencatatan lengkap setiap aktivitas pengunggahan, revisi, verifikasi, dan pengelolaan proyek beserta modal detail.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Peran Pengguna (Roles)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+| Peran | Hak Akses Utama |
+| :--- | :--- |
+| **Consultant Admin** | Akses penuh lintas organisasi: kelola master data, buat proyek ISO, hubungkan Google Drive, review dokumen, pantau kesiapan seluruh unit, dan kirim pengingat. |
+| **Organization Admin** | Kelola proyek ISO di organisasinya, hubungkan Google Drive proyek, review dokumen seluruh unit dalam organisasinya, pantau kesiapan unit, dan kirim pengingat. |
+| **Department PIC** | Akses terbatas pada unit kerjanya sendiri: unggah dokumen, perbaiki dokumen yang diminta revisi, dan pantau daftar tugas unit. |
 
-```bash
-composer require laravel/boost --dev
+---
 
-php artisan boost:install
+## Tech Stack
+
+- **Backend**: PHP 8.3+ / 8.4, Laravel 13 (`^13.17`), Livewire 4 (`4.4`)
+- **Frontend**: Blade, Tailwind CSS v4, Vite 8, Plus Jakarta Sans
+- **Database**: SQLite (default lokal) / MySQL / PostgreSQL
+- **Integrasi**: Google Drive REST API v3 & OAuth 2.0 (native Laravel HTTP Client), SMTP Email
+- **Pengujian**: PHPUnit 12 (`66` automated tests)
+
+---
+
+## Instalasi Lokal
+
+### Prasyarat
+- PHP >= 8.3 (disarankan 8.4) dengan ekstensi standar Laravel (`pdo`, `mbstring`, `openssl`, `fileinfo`, `curl`)
+- Composer
+- Node.js >= 20 & npm
+
+### Langkah Setup
+
+1. **Clone repositori**
+   ```bash
+   git clone https://github.com/Aldianfa/BestQ---Document-Management-Systems.git
+   cd BestQ---Document-Management-Systems
+   ```
+
+2. **Install dependensi backend dan frontend**
+   ```bash
+   composer install
+   npm install
+   ```
+
+3. **Konfigurasi file environment**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+4. **Jalankan migrasi dan seeder contoh**
+   ```bash
+   php artisan migrate --seed
+   ```
+   *(Jika memakai SQLite, pastikan file `database/database.sqlite` sudah tersedia atau sesuaikan pengaturan MySQL di `.env`.)*
+
+5. **Build asset frontend dan jalankan server lokal**
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+   Akses aplikasi di `http://localhost:8000`.
+
+---
+
+## Akun Demo (Hasil Seeder)
+
+Seluruh akun bawaan `DatabaseSeeder` menggunakan password default: `password`
+
+| Peran | Email | Unit / Cakupan |
+| :--- | :--- | :--- |
+| Consultant Admin | `consultant@bestq.id` | Seluruh organisasi |
+| Organization Admin | `admin.org@kampus.ac.id` | Universitas Teknologi Nusantara (`UNS-TEK`) |
+| Department PIC | `pic.akademik@kampus.ac.id` | Biro Administrasi Akademik (`BAAK`) |
+| Department PIC | `pic.keuangan@kampus.ac.id` | Biro Administrasi Umum & Keuangan (`BAUK`) |
+| Department PIC | `pic.lpmi@kampus.ac.id` | Lembaga Penjaminan Mutu Internal (`LPMI`) |
+
+---
+
+## Konfigurasi Integrasi
+
+### Google Drive OAuth 2.0
+Tambahkan kredensial OAuth 2.0 Web Application dari Google Cloud Console ke `.env`:
+
+```env
+GOOGLE_DRIVE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_DRIVE_CLIENT_SECRET=your-client-secret
+GOOGLE_DRIVE_REDIRECT_URI="${APP_URL}/google-drive/callback"
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Pastikan **Google Drive API** aktif dan URI redirect `${APP_URL}/google-drive/callback` terdaftar di **Authorized redirect URIs**.
 
-## Contributing
+### Email SMTP (Notifikasi)
+Sesuaikan konfigurasi email pada `.env`:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.domain-anda.com
+MAIL_PORT=465
+MAIL_SCHEME=smtps
+MAIL_USERNAME=noreply@domain-anda.com
+MAIL_PASSWORD="app-password-atau-smtp-password"
+MAIL_FROM_ADDRESS="noreply@domain-anda.com"
+MAIL_FROM_NAME="BestQ DMS"
+```
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Menjalankan Pengujian
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## Struktur Ringkas Proyek
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```text
+app/
+├── Contract/          # Kontrak Repository & Service (GoogleDriveServiceContract, dll.)
+├── Enums/             # UserRole, ProjectStatus, FolderType, DocumentReviewStatus
+├── Http/Controllers/  # Controller proyek, review, Google Drive, notifikasi, master data
+├── Models/            # Model Eloquent (IsoProject, IsoProjectFolderDocument, dll.)
+├── Notifications/     # Notifikasi in-app & email (submit, review, reminder)
+├── Policies/          # Otorisasi berbasis peran & unit kerja
+├── Repositories/      # Implementasi akses data
+└── Services/          # Business logic (GoogleDriveService, DashboardAnalyticsService, dll.)
+docs/                  # PRD, desain, spesifikasi teknis, dan rencana integrasi Google Drive
+resources/views/       # Template Blade UI
+tests/                 # Feature & Unit tests
+```
+
+---
+
+## Lisensi
+
+Proyek ini menggunakan lisensi [MIT](https://opensource.org/licenses/MIT).
