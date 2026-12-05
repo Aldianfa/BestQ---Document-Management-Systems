@@ -32,6 +32,9 @@ class DocumentReviewController extends Controller
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:approved,needs_revision'],
             'review_notes' => ['nullable', 'string', 'max:2000', 'required_if:status,needs_revision'],
+            'sync_clauses' => ['nullable', 'boolean'],
+            'clause_ids' => ['nullable', 'array'],
+            'clause_ids.*' => ['integer'],
         ], [
             'status.required' => 'Keputusan review wajib dipilih.',
             'review_notes.required_if' => 'Catatan revisi wajib diisi jika Anda meminta perbaikan berkas.',
@@ -39,11 +42,16 @@ class DocumentReviewController extends Controller
 
         try {
             $statusEnum = DocumentReviewStatus::from($validated['status']);
-            $this->reviewService->review(
+            $clauseIds = $request->boolean('sync_clauses') || $request->has('clause_ids')
+                ? ($validated['clause_ids'] ?? [])
+                : null;
+
+            $updatedDocument = $this->reviewService->review(
                 document: $document,
                 reviewer: Auth::user(),
                 status: $statusEnum,
                 notes: $validated['review_notes'] ?? null,
+                clauseIds: $clauseIds,
             );
 
             $msg = $statusEnum === DocumentReviewStatus::Approved
@@ -59,6 +67,11 @@ class DocumentReviewController extends Controller
                     'reviewer_name' => Auth::user()->name,
                     'reviewed_at' => now()->format('d/m/Y H:i'),
                     'review_notes' => $validated['review_notes'] ?? null,
+                    'clauses' => $updatedDocument->clauses->map(fn ($clause) => [
+                        'id' => $clause->id,
+                        'clause_code' => $clause->clause_code,
+                        'title' => $clause->title,
+                    ])->values()->all(),
                 ]);
             }
 

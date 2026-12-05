@@ -6,6 +6,7 @@ use App\Enums\DocumentReviewStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class IsoProjectFolderDocument extends Model
@@ -62,6 +63,19 @@ class IsoProjectFolderDocument extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * ISO standard clauses linked to this document.
+     */
+    public function clauses(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            IsoStandardClause::class,
+            'iso_document_clauses',
+            'iso_project_folder_document_id',
+            'iso_standard_clause_id'
+        )->withTimestamps()->orderBy('sort_order')->orderBy('clause_code');
     }
 
     /**

@@ -82,6 +82,14 @@ class IsoProject extends Model
     }
 
     /**
+     * Per-project clause assessments / manual overrides.
+     */
+    public function clauseAssessments(): HasMany
+    {
+        return $this->hasMany(IsoProjectClauseAssessment::class, 'iso_project_id');
+    }
+
+    /**
      * Google Drive OAuth connection bound to this project.
      */
     public function googleDriveConnection(): HasOne

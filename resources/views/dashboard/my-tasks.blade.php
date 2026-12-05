@@ -91,7 +91,7 @@
                 <span>Tidak ada dokumen yang memerlukan revisi saat ini.</span>
             </div>
         @else
-            <div class="divide-y divide-slate-100">
+            <div id="my-tasks-revisions-list" class="divide-y divide-slate-100">
                 @foreach($revisionDocuments as $item)
                     @php
                         $doc = $item['document'];
@@ -136,6 +136,7 @@
                     </div>
                 @endforeach
             </div>
+            <div id="my-tasks-revisions-pagination" class="hidden px-5 py-3 border-t border-slate-100 bg-slate-50/40"></div>
         @endif
     </div>
 
@@ -157,7 +158,7 @@
                 <span>Seluruh folder wajib pada unit kerja Anda sudah memiliki berkas dokumen.</span>
             </div>
         @else
-            <div class="divide-y divide-slate-100">
+            <div id="my-tasks-empty-req-list" class="divide-y divide-slate-100">
                 @foreach($emptyRequiredFolders as $assignment)
                     @php
                         $pFolder = $assignment->projectFolder;
@@ -190,6 +191,7 @@
                     </div>
                 @endforeach
             </div>
+            <div id="my-tasks-empty-req-pagination" class="hidden px-5 py-3 border-t border-slate-100 bg-slate-50/40"></div>
         @endif
     </div>
 
@@ -203,7 +205,7 @@
                 </div>
             </div>
 
-            <div class="divide-y divide-slate-100">
+            <div id="my-tasks-other-list" class="divide-y divide-slate-100">
                 @foreach($emptyOtherFolders as $assignment)
                     @php
                         $pFolder = $assignment->projectFolder;
@@ -227,6 +229,7 @@
                     </div>
                 @endforeach
             </div>
+            <div id="my-tasks-other-pagination" class="hidden px-5 py-3 border-t border-slate-100 bg-slate-50/40"></div>
         </div>
     @endif
 
@@ -241,7 +244,7 @@
                 </div>
             </div>
 
-            <div class="divide-y divide-slate-100">
+            <div id="my-tasks-pending-list" class="divide-y divide-slate-100">
                 @foreach($pendingDocuments as $item)
                     @php
                         $doc = $item['document'];
@@ -262,7 +265,48 @@
                     </div>
                 @endforeach
             </div>
+            <div id="my-tasks-pending-pagination" class="hidden px-5 py-3 border-t border-slate-100 bg-slate-50/40"></div>
         </div>
     @endif
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'my-tasks-revisions',
+            itemSelector: '#my-tasks-revisions-list > div',
+            barId: 'my-tasks-revisions-pagination',
+            perPage: 10,
+            perPageOptions: [5, 10, 25],
+            itemLabel: 'dokumen revisi',
+        });
+
+        window.BestQPaginator?.register({
+            id: 'my-tasks-empty-req',
+            itemSelector: '#my-tasks-empty-req-list > div',
+            barId: 'my-tasks-empty-req-pagination',
+            perPage: 10,
+            perPageOptions: [5, 10, 25],
+            itemLabel: 'folder wajib',
+        });
+
+        window.BestQPaginator?.register({
+            id: 'my-tasks-other',
+            itemSelector: '#my-tasks-other-list > div',
+            barId: 'my-tasks-other-pagination',
+            perPage: 10,
+            perPageOptions: [5, 10, 25],
+            itemLabel: 'folder',
+        });
+
+        window.BestQPaginator?.register({
+            id: 'my-tasks-pending',
+            itemSelector: '#my-tasks-pending-list > div',
+            barId: 'my-tasks-pending-pagination',
+            perPage: 10,
+            perPageOptions: [5, 10, 25],
+            itemLabel: 'dokumen',
+        });
+    });
+</script>
 @endsection

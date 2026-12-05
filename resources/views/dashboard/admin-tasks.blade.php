@@ -136,15 +136,14 @@
                 <p class="text-slate-400 mt-0.5">Tidak ada antrean dokumen yang menunggu review saat ini.</p>
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
+            <div>
+                <table class="w-full table-fixed text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-semibold">
-                            <th class="py-3 px-5">Dokumen & Folder</th>
-                            <th class="py-3 px-5 w-48">Unit Kerja & Proyek</th>
-                            <th class="py-3 px-5 text-center w-36">Tipe Antrean</th>
-                            <th class="py-3 px-5 text-center w-32">Masuk</th>
-                            <th class="py-3 px-5 text-center w-36">Aksi</th>
+                            <th class="py-3 px-4">Dokumen &amp; Folder</th>
+                            <th class="py-3 px-3 w-48">Unit, Proyek &amp; Masuk</th>
+                            <th class="py-3 px-2 text-center w-32">Tipe Antrean</th>
+                            <th class="py-3 px-4 text-right w-36">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -159,22 +158,25 @@
                             <tr class="admin-task-row hover:bg-slate-50/70 transition-colors"
                                 data-task-type="{{ $typeKey }}"
                                 data-search="{{ strtolower($doc->document_name . ' ' . $item['folder_name'] . ' ' . $item['department_name'] . ' ' . $item['department_code'] . ' ' . $item['project_name']) }}">
-                                <td class="py-3.5 px-5">
-                                    <div class="font-bold text-slate-900 text-xs">{{ $doc->document_name }}</div>
-                                    <div class="text-[11px] text-slate-400 mt-0.5">{{ $item['folder_name'] }}</div>
+                                <td class="py-3 px-4 align-top">
+                                    <div class="font-bold text-slate-900 text-xs break-words leading-snug">{{ $doc->document_name }}</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5 line-clamp-1" title="{{ $item['folder_name'] }}">{{ $item['folder_name'] }}</div>
                                 </td>
 
-                                <td class="py-3.5 px-5">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200/80">{{ $item['department_code'] }}</span>
-                                        <span class="font-semibold text-slate-800 truncate max-w-[150px]" title="{{ $item['department_name'] }}">{{ $item['department_name'] }}</span>
+                                <td class="py-3 px-3 align-top">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200/80 shrink-0">{{ $item['department_code'] }}</span>
+                                        <span class="font-semibold text-slate-800 truncate" title="{{ $item['department_name'] }}">{{ $item['department_name'] }}</span>
                                     </div>
-                                    <div class="text-[11px] text-slate-400 truncate max-w-[200px] mt-0.5" title="{{ $item['project_name'] }}">
+                                    <div class="text-[11px] text-slate-400 truncate mt-0.5" title="{{ $item['project_name'] }}">
                                         {{ $item['project_name'] }}
                                     </div>
+                                    <div class="text-[10px] text-slate-400 truncate mt-0.5">
+                                        {{ ($doc->resubmitted_at ?? $doc->created_at)->format('d/m/Y') }} • {{ $doc->creator?->name ?? 'PIC Unit' }}
+                                    </div>
                                 </td>
 
-                                <td class="py-3.5 px-5 text-center whitespace-nowrap">
+                                <td class="py-3 px-2 text-center align-top whitespace-nowrap">
                                     @if($item['is_resubmitted'])
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200/80">
                                             <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
@@ -188,14 +190,9 @@
                                     @endif
                                 </td>
 
-                                <td class="py-3.5 px-5 text-center text-slate-500 whitespace-nowrap">
-                                    <div class="font-medium text-slate-700">{{ ($doc->resubmitted_at ?? $doc->created_at)->format('d/m/Y') }}</div>
-                                    <div class="text-[10px] text-slate-400">{{ $doc->creator?->name ?? 'PIC Unit' }}</div>
-                                </td>
-
-                                <td class="py-3.5 px-5 text-center whitespace-nowrap">
+                                <td class="py-3 px-4 text-right align-top whitespace-nowrap">
                                     <a href="{{ $targetUrl }}"
-                                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs transition">
+                                       class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs transition">
                                         <span>Periksa & Review</span>
                                     </a>
                                 </td>
@@ -208,6 +205,7 @@
                     Tidak ada dokumen antrean yang sesuai dengan filter.
                 </div>
             </div>
+            <div id="admin-tasks-pagination" class="hidden px-5 py-3.5 border-t border-slate-100 bg-slate-50/40"></div>
         @endif
     </div>
 </div>
@@ -255,6 +253,18 @@
                 emptyNotice.classList.add('hidden');
             }
         }
+
+        window.BestQPaginator?.refresh('admin-tasks', true);
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'admin-tasks',
+            itemSelector: '.admin-task-row',
+            barId: 'admin-tasks-pagination',
+            perPage: 10,
+            itemLabel: 'dokumen',
+        });
+    });
 </script>
 @endsection

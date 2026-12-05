@@ -64,6 +64,21 @@
                     {{ $pFolder->description }}
                 </p>
             @endif
+
+            @php
+                $folderDefaultClauses = $pFolder?->isoStandardFolder?->clauses ?? collect();
+            @endphp
+            @if($folderDefaultClauses->isNotEmpty())
+                <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-semibold text-slate-400">Klausul Folder:</span>
+                    @foreach($folderDefaultClauses as $clause)
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70"
+                              title="{{ $clause->clause_code }} - {{ $clause->title }}">
+                            {{ $clause->clause_code }}
+                        </span>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         {{-- Primary Action Buttons --}}
@@ -284,6 +299,17 @@
                                 {{ $doc->original_filename ?? $doc->document_name }} • {{ $doc->formattedFileSize() }}
                             </div>
                         @endif
+
+                        @if($doc->clauses->isNotEmpty())
+                            <div class="mt-2.5 flex items-center gap-1 flex-wrap">
+                                @foreach($doc->clauses as $clause)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70"
+                                          title="Klausul {{ $clause->clause_code }}: {{ $clause->title }}">
+                                        {{ $clause->clause_code }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Bottom Section: Creator Meta + Action Buttons --}}
@@ -341,18 +367,15 @@
         </div>
     </div>
 
-    {{-- VIEW 2: GOOGLE DRIVE DOCUMENT LIST VIEW --}}
+    {{-- VIEW 2: GOOGLE DRIVE DOCUMENT LIST VIEW (Zero Horizontal Slide) --}}
     <div id="doc-list-container" class="hidden bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3 px-6">Nama Dokumen</th>
-                        <th class="py-3 px-6 text-center w-36">Status Review</th>
-                        <th class="py-3 px-6 w-52">Keterangan</th>
-                        <th class="py-3 px-6 w-44">Pencatat & Tanggal</th>
-                        <th class="py-3 px-6 w-36 text-center">Tautan Drive</th>
-                        <th class="py-3 px-6 w-44 text-center">Aksi</th>
+                        <th class="py-3 px-4">Dokumen</th>
+                        <th class="py-3 px-3 text-center w-36">Status</th>
+                        <th class="py-3 px-4 text-right w-52">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="doc-list-body" class="divide-y divide-slate-100">
@@ -360,24 +383,44 @@
                         <tr class="doc-row hover:bg-slate-50/80 transition-colors group"
                             data-name="{{ strtolower($doc->document_name) }}">
                             
-                            {{-- Document Title with Google Docs Icon --}}
-                            <td class="py-3.5 px-6">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 shadow-2xs">
+                            {{-- Document Title, Description, Clauses & Creator Meta --}}
+                            <td class="py-3.5 px-4 align-top">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 shadow-2xs mt-0.5">
                                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L18.5 9H15zM7 13h10v1.5H7V13zm0 3h10v1.5H7V16zm0-6h5v1.5H7V10z"/>
                                         </svg>
                                     </div>
-                                    <span class="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
-                                        {{ $doc->document_name }}
-                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors text-xs sm:text-sm break-words leading-snug">
+                                            {{ $doc->document_name }}
+                                        </div>
+                                        @if($doc->description)
+                                            <div class="text-xs text-slate-400 line-clamp-1 mt-0.5">{{ $doc->description }}</div>
+                                        @endif
+                                        <div class="mt-1 text-[11px] text-slate-400 flex items-center gap-1.5 flex-wrap">
+                                            <span class="font-medium text-slate-600">{{ $doc->creator?->name ?? 'Pengguna' }}</span>
+                                            <span>•</span>
+                                            <span>{{ $doc->created_at->format('d/m/Y H:i') }}</span>
+                                        </div>
+                                        @if($doc->clauses->isNotEmpty())
+                                            <div class="mt-1.5 flex items-center gap-1 flex-wrap">
+                                                @foreach($doc->clauses as $clause)
+                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70"
+                                                          title="Klausul {{ $clause->clause_code }}: {{ $clause->title }}">
+                                                        {{ $clause->clause_code }}
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </div>
                                 </div>
                             </td>
 
                             {{-- Status Review Column --}}
-                            <td class="py-3.5 px-6 text-center">
+                            <td class="py-3.5 px-3 text-center align-top">
                                 @if($doc->isApproved())
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80"
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 whitespace-nowrap"
                                           title="Diverifikasi oleh {{ $doc->reviewer?->name ?? 'Reviewer' }} ({{ $doc->reviewed_at?->format('d/m/Y') }})">
                                         <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -387,64 +430,47 @@
                                 @elseif($doc->needsRevision())
                                     <button type="button" 
                                             onclick="openRevisionNotesModal('{{ addslashes($doc->document_name) }}', '{{ addslashes($doc->reviewer?->name ?? 'Reviewer') }}', '{{ $doc->reviewed_at?->format('d/m/Y H:i') }}', '{{ addslashes($doc->review_notes ?? '') }}')"
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition cursor-pointer"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition cursor-pointer whitespace-nowrap"
                                             title="Klik untuk membaca catatan revisi">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                         <span>Perlu Revisi</span>
-                                        <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
                                     </button>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-blue-50 text-blue-800 border border-blue-200/80">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-blue-50 text-blue-800 border border-blue-200/80 whitespace-nowrap">
                                         <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                                         <span>Menunggu Review</span>
                                     </span>
                                 @endif
                             </td>
 
-                            {{-- Description --}}
-                            <td class="py-3.5 px-6 text-xs text-slate-500 truncate max-w-xs">
-                                {{ $doc->description ?? '-' }}
-                            </td>
+                            {{-- Combined Drive & Management Actions --}}
+                            <td class="py-3.5 px-4 text-right align-top">
+                                <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                                    <a href="{{ $doc->drive_url }}" 
+                                       target="_blank" 
+                                       rel="noopener noreferrer"
+                                       class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-lg text-xs transition border border-blue-200/60 shadow-2xs">
+                                        <span>Buka</span>
+                                        <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                        </svg>
+                                    </a>
 
-                            {{-- Creator & Date --}}
-                            <td class="py-3.5 px-6 text-xs text-slate-600">
-                                <div class="font-semibold text-slate-800">{{ $doc->creator?->name ?? 'Pengguna' }}</div>
-                                <div class="text-[11px] text-slate-400 mt-0.5">{{ $doc->created_at->format('d/m/Y H:i') }}</div>
-                            </td>
-
-                            {{-- Drive Button --}}
-                            <td class="py-3.5 px-6 text-center">
-                                <a href="{{ $doc->drive_url }}" 
-                                   target="_blank" 
-                                   rel="noopener noreferrer"
-                                   class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs transition border border-blue-200/60 shadow-2xs">
-                                    <span>Buka</span>
-                                    <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                    </svg>
-                                </a>
-                            </td>
-
-                            {{-- Actions --}}
-                            <td class="py-3.5 px-6 text-center">
-                                <div class="flex items-center justify-center gap-1.5">
                                     @if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
                                         <button type="button" 
                                                 onclick="openReviewDocModal({{ $doc->id }}, '{{ addslashes($doc->document_name) }}', '{{ addslashes($doc->drive_url) }}', '{{ $doc->status->value }}', '{{ addslashes($doc->review_notes ?? '') }}')"
-                                                class="px-2 py-1 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg border border-blue-200/60 transition cursor-pointer flex items-center gap-1"
+                                                class="px-2 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition cursor-pointer"
                                                 title="Review Dokumen">
-                                            <span>Review</span>
+                                            Review
                                         </button>
                                     @endif
 
                                     @if(Auth::user()->isDepartmentPic() && $doc->needsRevision())
                                         <button type="button" 
                                                 onclick="openResubmitDocModal({{ $doc->id }}, '{{ addslashes($doc->document_name) }}')"
-                                                class="px-2 py-1 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg border border-emerald-200/60 transition cursor-pointer flex items-center gap-1"
+                                                class="px-2 py-1 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg border border-emerald-200/60 transition cursor-pointer"
                                                 title="Ajukan Ulang">
-                                            <span>Ajukan</span>
+                                            Ajukan
                                         </button>
                                     @endif
 
@@ -474,7 +500,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 text-center text-slate-400 text-sm">
+                            <td colspan="3" class="py-12 text-center text-slate-400 text-sm">
                                 Belum ada dokumen di folder ini.
                             </td>
                         </tr>
@@ -483,6 +509,7 @@
             </table>
         </div>
     </div>
+    <div id="my-folder-docs-pagination" class="hidden bg-white border border-slate-200/90 rounded-2xl px-5 py-3 shadow-xs"></div>
 </div>
 
 {{-- MODAL: Upload Document to Google Drive --}}
@@ -931,24 +958,21 @@
 
         cards.forEach(card => {
             const name = card.dataset.name || '';
-            if (!query || name.includes(query)) {
-                card.style.display = '';
+            const ok = !query || name.includes(query);
+            card.classList.toggle('hidden', !ok);
+            if (ok) {
                 count++;
-            } else {
-                card.style.display = 'none';
             }
         });
 
         rows.forEach(row => {
             const name = row.dataset.name || '';
-            if (!query || name.includes(query)) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
+            const ok = !query || name.includes(query);
+            row.classList.toggle('hidden', !ok);
         });
 
         document.getElementById('doc-count-label').textContent = count + ' Dokumen Terdaftar';
+        window.BestQPaginator?.refresh('my-folder-docs', true);
     }
 
     function autoFillDocumentName(input) {
@@ -1017,6 +1041,16 @@
     document.addEventListener('DOMContentLoaded', () => {
         const savedMode = localStorage.getItem('bestq_doc_view_mode') || 'grid';
         setDocView(savedMode);
+
+        window.BestQPaginator?.register({
+            id: 'my-folder-docs',
+            itemSelector: '.doc-card',
+            secondaryItemSelector: '.doc-row',
+            barId: 'my-folder-docs-pagination',
+            perPage: 12,
+            perPageOptions: [8, 12, 24, 48],
+            itemLabel: 'dokumen',
+        });
     });
 </script>
 @endsection

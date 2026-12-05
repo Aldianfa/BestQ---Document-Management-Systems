@@ -74,6 +74,7 @@ class IsoStandardFolderRepository implements IsoStandardFolderRepositoryContract
     {
         return IsoStandardFolder::query()
             ->where('iso_standard_id', $isoStandardId)
+            ->with('clauses')
             ->orderBy('sort_order')
             ->orderBy('folder_name')
             ->get();

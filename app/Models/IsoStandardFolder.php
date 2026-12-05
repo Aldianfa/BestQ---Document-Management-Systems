@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class IsoStandardFolder extends Model
@@ -43,6 +44,19 @@ class IsoStandardFolder extends Model
     public function isoStandard(): BelongsTo
     {
         return $this->belongsTo(IsoStandard::class);
+    }
+
+    /**
+     * Default ISO clauses inherited when documents are uploaded to this template folder.
+     */
+    public function clauses(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            IsoStandardClause::class,
+            'iso_standard_folder_clause',
+            'iso_standard_folder_id',
+            'iso_standard_clause_id'
+        )->orderBy('sort_order')->orderBy('clause_code');
     }
 
     /**

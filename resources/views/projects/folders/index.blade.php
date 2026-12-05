@@ -79,7 +79,7 @@
         {{-- Grid View for Section A --}}
         <div class="grid-section grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
             @forelse($requiredStandardFolders as $folder)
-                <div class="bg-white border border-slate-200/90 hover:border-blue-500 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-150 flex flex-col justify-between">
+                <div class="pf-req-card bg-white border border-slate-200/90 hover:border-blue-500 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-150 flex flex-col justify-between">
                     <div>
                         <div class="flex items-start justify-between gap-3 mb-3">
                             {{-- Google Blue Folder Icon --}}
@@ -120,36 +120,41 @@
             @endforelse
         </div>
 
-        {{-- List View for Section A --}}
+        {{-- List View for Section A (Zero Horizontal Slide) --}}
         <div class="list-section hidden bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+            <div>
+                <table class="w-full table-fixed text-left border-collapse text-sm">
                     <thead>
                         <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                            <th class="py-3 px-6">Nama Folder</th>
-                            <th class="py-3 px-6">Keterangan</th>
-                            <th class="py-3 px-6 w-48 text-center">Penugasan Departemen</th>
-                            <th class="py-3 px-6 w-32 text-center">Status</th>
+                            <th class="py-3 px-4">Folder &amp; Keterangan</th>
+                            <th class="py-3 px-3 w-28 text-center">Unit</th>
+                            <th class="py-3 px-4 w-24 text-center">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @foreach($requiredStandardFolders as $folder)
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="py-3.5 px-6 font-semibold text-slate-900 flex items-center gap-3">
-                                    <div class="w-7 h-6 shrink-0 text-blue-600">
-                                        <svg viewBox="0 0 40 32" fill="none" class="w-full h-full">
-                                            <path d="M3.5 7C3.5 4.79086 5.29086 3 7.5 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157L19.6569 7H33.5C35.7091 7 37.5 8.79086 37.5 11V26C37.5 28.2091 35.7091 30 33.5 30H7.5C5.29086 30 3.5 28.2091 3.5 26V7Z" fill="#1A73E8" fill-opacity="0.2"/>
-                                            <path d="M2.5 11C2.5 9.34315 3.84315 8 5.5 8H34.5C36.1569 8 37.5 9.34315 37.5 11V25C37.5 27.7614 35.2614 30 32.5 30H7.5C4.73858 30 2.5 27.7614 2.5 25V11Z" fill="#1A73E8"/>
-                                        </svg>
+                            <tr class="pf-req-row hover:bg-slate-50/80 transition-colors">
+                                <td class="py-3 px-4 align-top">
+                                    <div class="flex items-start gap-2.5 min-w-0">
+                                        <div class="w-6 h-5 shrink-0 text-blue-600 mt-0.5">
+                                            <svg viewBox="0 0 40 32" fill="none" class="w-full h-full">
+                                                <path d="M3.5 7C3.5 4.79086 5.29086 3 7.5 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157L19.6569 7H33.5C35.7091 7 37.5 8.79086 37.5 11V26C37.5 28.2091 35.7091 30 33.5 30H7.5C5.29086 30 3.5 28.2091 3.5 26V7Z" fill="#1A73E8" fill-opacity="0.2"/>
+                                                <path d="M2.5 11C2.5 9.34315 3.84315 8 5.5 8H34.5C36.1569 8 37.5 9.34315 37.5 11V25C37.5 27.7614 35.2614 30 32.5 30H7.5C4.73858 30 2.5 27.7614 2.5 25V11Z" fill="#1A73E8"/>
+                                            </svg>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-semibold text-slate-900 text-xs sm:text-sm break-words leading-snug">{{ $folder->folder_name }}</div>
+                                            @if($folder->description)
+                                                <div class="text-xs text-slate-400 line-clamp-1 mt-0.5">{{ $folder->description }}</div>
+                                            @endif
+                                        </div>
                                     </div>
-                                    <span>{{ $folder->folder_name }}</span>
                                 </td>
-                                <td class="py-3.5 px-6 text-xs text-slate-500">{{ $folder->description ?? '-' }}</td>
-                                <td class="py-3.5 px-6 text-center text-xs text-slate-700 font-medium">
+                                <td class="py-3 px-3 text-center text-xs text-slate-700 font-medium align-top">
                                     {{ $folder->department_folders_count ?? $folder->departmentFolders->count() }} Unit
                                 </td>
-                                <td class="py-3.5 px-6 text-center">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60">
+                                <td class="py-3 px-4 text-center align-top">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60">
                                         Wajib
                                     </span>
                                 </td>
@@ -159,6 +164,7 @@
                 </table>
             </div>
         </div>
+        <div id="pf-req-pagination" class="hidden bg-white border border-slate-200/90 rounded-2xl px-5 py-3 shadow-xs"></div>
     </div>
 
     {{-- SECTION B: Folder Standar Opsional --}}
@@ -221,7 +227,7 @@
         @if($availableOptionalTemplates->isNotEmpty())
             <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
                 <div class="text-xs font-bold uppercase text-slate-700 tracking-wider mb-3">Pilihan Template Opsional Yang Dapat Ditambahkan:</div>
-                <div class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden">
+                <div id="pf-opt-avail-list" class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden">
                     @foreach($availableOptionalTemplates as $template)
                         <div class="p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/80 transition-colors">
                             <div class="flex items-center gap-3">
@@ -247,6 +253,7 @@
                         </div>
                     @endforeach
                 </div>
+                <div id="pf-opt-avail-pagination" class="hidden pt-3 mt-3 border-t border-slate-100"></div>
             </div>
         @endif
     </div>
@@ -268,7 +275,7 @@
         {{-- Grid View for Section C --}}
         <div class="grid-section grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
             @forelse($customFolders as $cFolder)
-                <div class="bg-white border border-slate-200/90 hover:border-purple-500 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-150 flex flex-col justify-between">
+                <div class="pf-custom-card bg-white border border-slate-200/90 hover:border-purple-500 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-150 flex flex-col justify-between">
                     <div>
                         <div class="flex items-start justify-between gap-3 mb-3">
                             {{-- Google Purple Folder Icon --}}
@@ -309,36 +316,41 @@
             @endforelse
         </div>
 
-        {{-- List View for Section C --}}
+        {{-- List View for Section C (Zero Horizontal Slide) --}}
         <div class="list-section hidden bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+            <div>
+                <table class="w-full table-fixed text-left border-collapse text-sm">
                     <thead>
                         <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                            <th class="py-3 px-6">Nama Folder</th>
-                            <th class="py-3 px-6">Keterangan</th>
-                            <th class="py-3 px-6 w-48 text-center">Penugasan Departemen</th>
-                            <th class="py-3 px-6 w-32 text-center">Tipe</th>
+                            <th class="py-3 px-4">Folder &amp; Keterangan</th>
+                            <th class="py-3 px-3 w-28 text-center">Unit</th>
+                            <th class="py-3 px-4 w-24 text-center">Tipe</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @foreach($customFolders as $cFolder)
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="py-3.5 px-6 font-semibold text-slate-900 flex items-center gap-3">
-                                    <div class="w-7 h-6 shrink-0 text-purple-600">
-                                        <svg viewBox="0 0 40 32" fill="none" class="w-full h-full">
-                                            <path d="M3.5 7C3.5 4.79086 5.29086 3 7.5 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157L19.6569 7H33.5C35.7091 7 37.5 8.79086 37.5 11V26C37.5 28.2091 35.7091 30 33.5 30H7.5C5.29086 30 3.5 28.2091 3.5 26V7Z" fill="#9333EA" fill-opacity="0.2"/>
-                                            <path d="M2.5 11C2.5 9.34315 3.84315 8 5.5 8H34.5C36.1569 8 37.5 9.34315 37.5 11V25C37.5 27.7614 35.2614 30 32.5 30H7.5C4.73858 30 2.5 27.7614 2.5 25V11Z" fill="#9333EA"/>
-                                        </svg>
+                            <tr class="pf-custom-row hover:bg-slate-50/80 transition-colors">
+                                <td class="py-3 px-4 align-top">
+                                    <div class="flex items-start gap-2.5 min-w-0">
+                                        <div class="w-6 h-5 shrink-0 text-purple-600 mt-0.5">
+                                            <svg viewBox="0 0 40 32" fill="none" class="w-full h-full">
+                                                <path d="M3.5 7C3.5 4.79086 5.29086 3 7.5 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157L19.6569 7H33.5C35.7091 7 37.5 8.79086 37.5 11V26C37.5 28.2091 35.7091 30 33.5 30H7.5C5.29086 30 3.5 28.2091 3.5 26V7Z" fill="#9333EA" fill-opacity="0.2"/>
+                                                <path d="M2.5 11C2.5 9.34315 3.84315 8 5.5 8H34.5C36.1569 8 37.5 9.34315 37.5 11V25C37.5 27.7614 35.2614 30 32.5 30H7.5C4.73858 30 2.5 27.7614 2.5 25V11Z" fill="#9333EA"/>
+                                            </svg>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-semibold text-slate-900 text-xs sm:text-sm break-words leading-snug">{{ $cFolder->folder_name }}</div>
+                                            @if($cFolder->description)
+                                                <div class="text-xs text-slate-400 line-clamp-1 mt-0.5">{{ $cFolder->description }}</div>
+                                            @endif
+                                        </div>
                                     </div>
-                                    <span>{{ $cFolder->folder_name }}</span>
                                 </td>
-                                <td class="py-3.5 px-6 text-xs text-slate-500">{{ $cFolder->description ?? '-' }}</td>
-                                <td class="py-3.5 px-6 text-center text-xs text-slate-700 font-medium">
+                                <td class="py-3 px-3 text-center text-xs text-slate-700 font-medium align-top">
                                     {{ $cFolder->department_folders_count ?? $cFolder->departmentFolders->count() }} Unit
                                 </td>
-                                <td class="py-3.5 px-6 text-center">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">
+                                <td class="py-3 px-4 text-center align-top">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/60">
                                         Kustom
                                     </span>
                                 </td>
@@ -348,6 +360,7 @@
                 </table>
             </div>
         </div>
+        <div id="pf-custom-pagination" class="hidden bg-white border border-slate-200/90 rounded-2xl px-5 py-3 shadow-xs"></div>
     </div>
 </div>
 
@@ -571,6 +584,35 @@
     document.addEventListener('DOMContentLoaded', () => {
         const saved = localStorage.getItem('bestq_proj_folder_view') || 'grid';
         setProjFolderView(saved);
+
+        window.BestQPaginator?.register({
+            id: 'pf-req',
+            itemSelector: '.pf-req-card',
+            secondaryItemSelector: '.pf-req-row',
+            barId: 'pf-req-pagination',
+            perPage: 8,
+            perPageOptions: [8, 12, 24],
+            itemLabel: 'folder wajib',
+        });
+
+        window.BestQPaginator?.register({
+            id: 'pf-opt-avail',
+            itemSelector: '#pf-opt-avail-list > div',
+            barId: 'pf-opt-avail-pagination',
+            perPage: 8,
+            perPageOptions: [8, 15, 30],
+            itemLabel: 'template opsional',
+        });
+
+        window.BestQPaginator?.register({
+            id: 'pf-custom',
+            itemSelector: '.pf-custom-card',
+            secondaryItemSelector: '.pf-custom-row',
+            barId: 'pf-custom-pagination',
+            perPage: 8,
+            perPageOptions: [8, 12, 24],
+            itemLabel: 'folder kustom',
+        });
     });
 </script>
 @endsection

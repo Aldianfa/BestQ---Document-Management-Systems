@@ -57,8 +57,11 @@ class IsoProjectDepartmentFolderRepository implements IsoProjectDepartmentFolder
             ->with([
                 'projectFolder.isoProject.organization',
                 'projectFolder.isoProject.googleDriveConnection',
+                'projectFolder.isoStandardFolder.clauses',
                 'department',
                 'documents.creator',
+                'documents.reviewer',
+                'documents.clauses',
             ])
             ->find($id);
     }

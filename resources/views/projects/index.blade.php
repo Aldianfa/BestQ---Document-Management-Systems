@@ -118,7 +118,7 @@
     </div>
 
     {{-- Projects Table Card --}}
-    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden" x-data="{ searchQuery: '', statusFilter: 'all' }">
+    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
                 <h2 class="text-base font-bold text-slate-900 tracking-tight">Daftar Proyek Terdaftar</h2>
@@ -137,7 +137,8 @@
                         </svg>
                     </div>
                     <input type="text" 
-                           x-model="searchQuery"
+                           id="projects-search-input"
+                           oninput="applyProjectsFilter()"
                            placeholder="Cari nama proyek / institusi..."
                            class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
                 </div>
@@ -145,111 +146,90 @@
                 {{-- Status Filter Pills --}}
                 <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
                     <button type="button" 
-                            @click="statusFilter = 'all'"
-                            :class="statusFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            data-proj-status="all"
+                            onclick="setProjectsStatusFilter('all')"
+                            class="proj-status-btn px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-2xs">
                         Semua
                     </button>
                     <button type="button" 
-                            @click="statusFilter = 'active'"
-                            :class="statusFilter === 'active' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            data-proj-status="active"
+                            onclick="setProjectsStatusFilter('active')"
+                            class="proj-status-btn px-3 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
                         Aktif
                     </button>
                     <button type="button" 
-                            @click="statusFilter = 'completed'"
-                            :class="statusFilter === 'completed' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            data-proj-status="completed"
+                            onclick="setProjectsStatusFilter('completed')"
+                            class="proj-status-btn px-3 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
                         Selesai
                     </button>
                 </div>
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3.5 px-6 w-14 text-center">No</th>
-                        <th class="py-3.5 px-6">Nama Proyek</th>
-                        <th class="py-3.5 px-6">Institusi Klien</th>
-                        <th class="py-3.5 px-6">Standar ISO</th>
-                        <th class="py-3.5 px-6 text-center">Jumlah Folder</th>
-                        <th class="py-3.5 px-6 text-center">Status</th>
-                        <th class="py-3.5 px-6 text-center w-48">Aksi</th>
+                        <th class="py-3 px-4">Proyek &amp; Standar ISO</th>
+                        <th class="py-3 px-4 w-52">Institusi Klien</th>
+                        <th class="py-3 px-3 w-24 text-center">Folder</th>
+                        <th class="py-3 px-3 w-24 text-center">Status</th>
+                        <th class="py-3 px-4 w-36 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($projects as $index => $project)
-                        <tr class="hover:bg-blue-50/30 transition-colors"
-                            x-show="(statusFilter === 'all' || statusFilter === '{{ $project->status->value }}') && 
-                                    (searchQuery === '' || '{{ strtolower(addslashes($project->project_name . ' ' . ($project->organization?->name ?? '') . ' ' . ($project->isoStandard?->name ?? ''))) }}'.includes(searchQuery.toLowerCase()))">
-                            <td class="py-4 px-6 text-center font-medium text-slate-400 text-xs">
-                                {{ $index + 1 }}
-                            </td>
-                            <td class="py-4 px-6">
-                                <a href="{{ route('projects.show', $project->id) }}" class="font-bold text-slate-900 hover:text-blue-600 transition">
+                        <tr class="project-list-row hover:bg-blue-50/30 transition-colors"
+                            data-status="{{ $project->status->value }}"
+                            data-search="{{ strtolower($project->project_name . ' ' . ($project->organization?->name ?? '') . ' ' . ($project->organization?->code ?? '') . ' ' . ($project->isoStandard?->name ?? '')) }}">
+                            <td class="py-3.5 px-4 align-top">
+                                <a href="{{ route('projects.show', $project->id) }}" class="font-bold text-slate-900 hover:text-blue-600 transition text-xs sm:text-sm break-words leading-snug">
                                     {{ $project->project_name }}
                                 </a>
-                                @if($project->start_date && $project->end_date)
-                                    <div class="text-xs text-slate-400 font-normal mt-0.5 flex items-center gap-1.5">
-                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
-                                        <span>{{ $project->start_date->format('d/m/Y') }} s/d {{ $project->end_date->format('d/m/Y') }}</span>
-                                    </div>
-                                @endif
+                                <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                                    <span class="inline-flex items-center bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-md text-[11px] font-semibold border border-slate-200">
+                                        {{ $project->isoStandard?->name }}
+                                    </span>
+                                    @if($project->start_date && $project->end_date)
+                                        <span class="text-[11px] text-slate-400">
+                                            {{ $project->start_date->format('d/m/Y') }} &ndash; {{ $project->end_date->format('d/m/Y') }}
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
-                            <td class="py-4 px-6">
-                                <div class="font-semibold text-slate-800">{{ $project->organization?->name }}</div>
-                                <div class="text-xs text-slate-400 font-mono">{{ $project->organization?->code }}</div>
+                            <td class="py-3.5 px-4 align-top">
+                                <div class="font-semibold text-slate-800 text-xs break-words leading-snug">{{ $project->organization?->name }}</div>
+                                <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ $project->organization?->code }}</div>
                             </td>
-                            <td class="py-4 px-6">
-                                <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200">
-                                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                    </svg>
-                                    <span>{{ $project->isoStandard?->name }}</span>
+                            <td class="py-3.5 px-3 text-center align-top">
+                                <span class="inline-flex items-center bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded-md text-xs border border-blue-100 whitespace-nowrap">
+                                    {{ $project->folders_count ?? $project->folders->count() }} Folder
                                 </span>
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-full text-xs border border-blue-100">
-                                    <svg class="w-3.5 h-3.5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
-                                        <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
-                                    </svg>
-                                    <span>{{ $project->folders_count ?? $project->folders->count() }} Folder</span>
-                                </span>
-                            </td>
-                            <td class="py-4 px-6 text-center">
+                            <td class="py-3.5 px-3 text-center align-top">
                                 @if($project->status->value === 'active')
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 whitespace-nowrap">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         <span>{{ $project->status->label() }}</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
                                         <span>{{ $project->status->label() }}</span>
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                            <td class="py-3.5 px-4 text-right align-top">
+                                <div class="inline-flex items-center justify-end">
                                     @if(Auth::user()->isConsultantAdmin())
                                         <a href="{{ route('projects.folders.index', $project->id) }}" 
-                                           class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-3 py-1.5 rounded-xl text-xs transition border border-blue-200/60">
+                                           class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition border border-blue-200/60 whitespace-nowrap">
                                             <span>Kelola Folder</span>
-                                            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                            </svg>
                                         </a>
                                     @else
                                         <a href="{{ route('projects.show', $project->id) }}" 
-                                           class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-3 py-1.5 rounded-xl text-xs transition border border-blue-200/60">
+                                           class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition border border-blue-200/60 whitespace-nowrap">
                                             <span>Lihat Detail</span>
-                                            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                            </svg>
                                         </a>
                                     @endif
                                 </div>
@@ -257,20 +237,23 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 px-6 text-center text-slate-400 text-sm">
-                                <svg class="w-12 h-12 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-                                </svg>
+                            <td colspan="5" class="py-12 px-6 text-center text-slate-400 text-sm">
                                 <p class="text-sm font-semibold text-slate-600">Belum ada proyek ISO yang tersedia.</p>
                                 @if(Auth::user()->isConsultantAdmin())
                                     <p class="text-xs text-slate-400 mt-1">Klik tombol "Buat Proyek ISO Baru" untuk memulai proyek baru.</p>
                                 @endif
                             </td>
                         </tr>
+                        <tr id="projects-empty-filter" class="hidden">
+                            <td colspan="5" class="py-10 px-6 text-center text-slate-400 text-xs">
+                                Tidak ada proyek yang cocok dengan pencarian atau filter status.
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        <div id="projects-pagination" class="hidden px-6 py-3.5 border-t border-slate-100 bg-slate-50/40"></div>
     </div>
 </div>
 
@@ -384,4 +367,50 @@
         </div>
     </div>
 @endif
+
+<script>
+    let currentProjStatusFilter = 'all';
+
+    function setProjectsStatusFilter(status) {
+        currentProjStatusFilter = status;
+        document.querySelectorAll('.proj-status-btn').forEach(btn => {
+            const active = btn.getAttribute('data-proj-status') === status;
+            btn.className = active
+                ? 'proj-status-btn px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-2xs'
+                : 'proj-status-btn px-3 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900';
+        });
+        applyProjectsFilter();
+    }
+
+    function applyProjectsFilter() {
+        const q = (document.getElementById('projects-search-input')?.value || '').toLowerCase().trim();
+        const rows = document.querySelectorAll('.project-list-row');
+        let matched = 0;
+
+        rows.forEach(row => {
+            const st = row.getAttribute('data-status') || '';
+            const hay = row.getAttribute('data-search') || '';
+            const ok = (currentProjStatusFilter === 'all' || st === currentProjStatusFilter) && (q === '' || hay.includes(q));
+            row.classList.toggle('hidden', !ok);
+            if (ok) matched++;
+        });
+
+        const emptyRow = document.getElementById('projects-empty-filter');
+        if (emptyRow) {
+            emptyRow.classList.toggle('hidden', !(rows.length > 0 && matched === 0));
+        }
+
+        window.BestQPaginator?.refresh('projects-list', true);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'projects-list',
+            itemSelector: '.project-list-row',
+            barId: 'projects-pagination',
+            perPage: 10,
+            itemLabel: 'proyek',
+        });
+    });
+</script>
 @endsection

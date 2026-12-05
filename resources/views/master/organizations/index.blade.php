@@ -87,7 +87,7 @@
     </div>
 
     {{-- Organizations Table Card --}}
-    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden" x-data="{ searchQuery: '' }">
+    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
                 <h2 class="text-base font-bold text-slate-900 tracking-tight">Daftar Organisasi</h2>
@@ -104,80 +104,68 @@
                     </svg>
                 </div>
                 <input type="text" 
-                       x-model="searchQuery"
+                       id="master-orgs-search"
+                       oninput="applyMasterOrgsFilter()"
                        placeholder="Cari nama institusi atau kode..."
                        class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3.5 px-6 w-14 text-center">No</th>
-                        <th class="py-3.5 px-6">Nama Organisasi</th>
-                        <th class="py-3.5 px-6 w-36 text-center">Kode</th>
-                        <th class="py-3.5 px-6 w-44 text-center">Jumlah Departemen</th>
-                        <th class="py-3.5 px-6 w-32 text-center">Status</th>
-                        <th class="py-3.5 px-6 w-56 text-center">Aksi</th>
+                        <th class="py-3 px-4">Organisasi &amp; Kode</th>
+                        <th class="py-3 px-3 w-28 text-center">Unit Kerja</th>
+                        <th class="py-3 px-3 w-24 text-center">Status</th>
+                        <th class="py-3 px-4 w-48 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($organizations as $idx => $org)
-                        <tr class="hover:bg-blue-50/30 transition-colors"
-                            x-show="searchQuery === '' || '{{ strtolower(addslashes($org->name . ' ' . $org->code)) }}'.includes(searchQuery.toLowerCase())">
-                            <td class="py-4 px-6 text-center font-medium text-slate-400 text-xs">
-                                {{ $idx + 1 }}
-                            </td>
-                            <td class="py-4 px-6">
-                                <a href="{{ route('master.organizations.show', $org->id) }}" class="font-bold text-slate-900 hover:text-blue-600 transition flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs border border-blue-100">
+                        <tr class="master-org-row hover:bg-blue-50/30 transition-colors"
+                            data-search="{{ strtolower($org->name . ' ' . $org->code) }}">
+                            <td class="py-3.5 px-4 align-top">
+                                <a href="{{ route('master.organizations.show', $org->id) }}" class="group flex items-start gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs border border-blue-100 shrink-0 mt-0.5">
                                         {{ strtoupper(substr($org->code, 0, 2)) }}
                                     </div>
-                                    <span>{{ $org->name }}</span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="font-bold text-slate-900 group-hover:text-blue-600 transition text-xs sm:text-sm break-words leading-snug">
+                                            {{ $org->name }}
+                                        </div>
+                                        <span class="inline-block mt-1 bg-slate-100 text-slate-700 font-mono font-semibold px-1.5 py-0.5 rounded-md text-[11px] border border-slate-200">
+                                            {{ $org->code }}
+                                        </span>
+                                    </div>
                                 </a>
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <span class="inline-block bg-slate-100 text-slate-700 font-mono font-semibold px-2.5 py-1 rounded-lg text-xs border border-slate-200">
-                                    {{ $org->code }}
+                            <td class="py-3.5 px-3 text-center align-top">
+                                <span class="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded-md text-xs border border-blue-100 whitespace-nowrap">
+                                    {{ $org->departments->count() }} Unit
                                 </span>
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-full text-xs border border-blue-100">
-                                    <svg class="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                    </svg>
-                                    <span>{{ $org->departments->count() }} Unit</span>
-                                </span>
-                            </td>
-                            <td class="py-4 px-6 text-center">
+                            <td class="py-3.5 px-3 text-center align-top">
                                 @if($org->is_active)
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         <span>Aktif</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-600 border border-slate-200">
                                         <span>Nonaktif</span>
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                            <td class="py-3.5 px-4 text-right align-top">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     <a href="{{ route('master.organizations.show', $org->id) }}" 
-                                       class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-3 py-1.5 rounded-xl text-xs transition border border-blue-200/60">
+                                       class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2.5 py-1 rounded-lg text-xs transition border border-blue-200/60 whitespace-nowrap">
                                         <span>Kelola Unit</span>
-                                        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                        </svg>
                                     </a>
                                     <button type="button" 
                                             onclick="openEditOrgModal({{ $org->id }}, '{{ addslashes($org->name) }}', '{{ addslashes($org->code) }}', {{ $org->is_active ? 'true' : 'false' }})"
-                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-2xs transition">
-                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
+                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shadow-2xs transition">
                                         <span>Edit</span>
                                     </button>
                                 </div>
@@ -185,17 +173,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 px-6 text-center text-slate-400 text-sm">
-                                <svg class="w-12 h-12 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                </svg>
+                            <td colspan="4" class="py-12 px-6 text-center text-slate-400 text-sm">
                                 <span class="font-semibold text-slate-600">Belum ada organisasi yang terdaftar.</span>
+                            </td>
+                        </tr>
+                        <tr id="master-orgs-empty-filter" class="hidden">
+                            <td colspan="4" class="py-10 px-6 text-center text-slate-400 text-xs">
+                                Tidak ada organisasi yang cocok dengan kata pencarian.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        <div id="master-orgs-pagination" class="hidden px-6 py-3.5 border-t border-slate-100 bg-slate-50/40"></div>
     </div>
 </div>
 
@@ -327,5 +318,35 @@
         document.getElementById('edit-org-active').checked = isActive;
         document.getElementById('modal-edit-org').classList.remove('hidden');
     }
+
+    function applyMasterOrgsFilter() {
+        const q = (document.getElementById('master-orgs-search')?.value || '').toLowerCase().trim();
+        const rows = document.querySelectorAll('.master-org-row');
+        let matched = 0;
+
+        rows.forEach(row => {
+            const hay = row.getAttribute('data-search') || '';
+            const ok = q === '' || hay.includes(q);
+            row.classList.toggle('hidden', !ok);
+            if (ok) matched++;
+        });
+
+        const emptyRow = document.getElementById('master-orgs-empty-filter');
+        if (emptyRow) {
+            emptyRow.classList.toggle('hidden', !(rows.length > 0 && matched === 0));
+        }
+
+        window.BestQPaginator?.refresh('master-orgs', true);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'master-orgs',
+            itemSelector: '.master-org-row',
+            barId: 'master-orgs-pagination',
+            perPage: 10,
+            itemLabel: 'organisasi',
+        });
+    });
 </script>
 @endsection

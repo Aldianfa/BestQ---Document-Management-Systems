@@ -108,16 +108,14 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3.5 px-6 w-36">Waktu</th>
-                        <th class="py-3.5 px-6 w-44">Pengguna</th>
-                        <th class="py-3.5 px-6 w-36 text-center">Tipe Aksi</th>
-                        <th class="py-3.5 px-6">Dokumen & Rincian</th>
-                        <th class="py-3.5 px-6 w-48">Proyek / Organisasi</th>
-                        <th class="py-3.5 px-6 w-24 text-center">Aksi</th>
+                        <th class="py-3 px-4 w-52">Pengguna &amp; Waktu</th>
+                        <th class="py-3 px-3 w-32 text-center">Tipe Aksi</th>
+                        <th class="py-3 px-4">Dokumen, Proyek &amp; Rincian</th>
+                        <th class="py-3 px-4 w-24 text-right">Detail</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -133,6 +131,8 @@
                                 'google_drive_connected' => 'Drive Terhubung',
                                 'google_drive_disconnected' => 'Drive Diputus',
                                 'department_reminder_sent' => 'Pengingat PIC',
+                                'clause_assessment_updated' => 'Status Klausul',
+                                'clause_assessment_reset' => 'Reset Klausul',
                                 default => $log->action,
                             };
                             $docTitle = $log->metadata['document_name'] ?? null;
@@ -153,151 +153,114 @@
                             ];
                         @endphp
                         <tr class="hover:bg-blue-50/20 transition-colors">
-                            {{-- Timestamp --}}
-                            <td class="py-3.5 px-6 text-xs text-slate-500 font-medium">
-                                <div class="font-bold text-slate-800">{{ $log->created_at->format('d/m/Y') }}</div>
-                                <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ $log->created_at->format('H:i:s') }} WIB</div>
-                            </td>
-
-                            {{-- User Avatar & Name --}}
-                            <td class="py-3.5 px-6">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-100">
+                            {{-- User + Timestamp Combined --}}
+                            <td class="py-3 px-4 align-top">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <div class="w-7 h-7 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
                                         {{ $log->user ? strtoupper(substr($log->user->name, 0, 2)) : 'SY' }}
                                     </div>
-                                    <div class="min-w-0">
-                                        <div class="text-xs font-bold text-slate-900 truncate max-w-[140px]" title="{{ $log->user?->name ?? 'Sistem' }}">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-xs font-bold text-slate-900 truncate" title="{{ $log->user?->name ?? 'Sistem' }}">
                                             {{ $log->user?->name ?? 'Sistem' }}
                                         </div>
-                                        <div class="text-[10px] text-slate-400">
-                                            {{ $log->user?->role->label() ?? 'Otomatis' }}
+                                        <div class="text-[11px] text-slate-400 font-mono mt-0.5">
+                                            {{ $log->created_at->format('d/m/Y H:i') }} WIB
                                         </div>
                                     </div>
                                 </div>
                             </td>
 
                             {{-- Action Badge --}}
-                            <td class="py-3.5 px-6 text-center whitespace-nowrap">
+                            <td class="py-3 px-3 text-center align-top whitespace-nowrap">
                                 @if($log->action === 'document_approved')
-                                    <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                        </svg>
+                                    <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Disetujui</span>
                                     </span>
                                 @elseif($log->action === 'document_needs_revision')
-                                    <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Minta Revisi</span>
                                     </span>
                                 @elseif($log->action === 'document_resubmitted')
-                                    <span class="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <svg class="w-3 h-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                        </svg>
+                                    <span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 border border-indigo-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Revisi Diajukan</span>
                                     </span>
                                 @elseif($log->action === 'document_submitted')
-                                    <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 border border-blue-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                                        </svg>
+                                    <span class="inline-flex items-center gap-1 bg-blue-50 text-blue-800 border border-blue-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Dokumen Masuk</span>
                                     </span>
                                 @elseif($log->action === 'document_updated')
-                                    <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-800 border border-slate-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
+                                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-800 border border-slate-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Pembaruan</span>
                                     </span>
                                 @elseif($log->action === 'document_deleted')
-                                    <span class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-800 border border-rose-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
+                                    <span class="inline-flex items-center gap-1 bg-rose-50 text-rose-800 border border-rose-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Dihapus</span>
                                     </span>
                                 @elseif($log->action === 'google_drive_connected')
-                                    <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Drive Terhubung</span>
                                     </span>
                                 @elseif($log->action === 'google_drive_disconnected')
-                                    <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 border border-slate-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
+                                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 border border-slate-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Drive Diputus</span>
                                     </span>
                                 @elseif($log->action === 'department_reminder_sent')
-                                    <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
+                                    <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
                                         <span>Pengingat PIC</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-2xs">
-                                        {{ $log->action }}
+                                    <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-800 border border-purple-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
+                                        {{ $actionLabel }}
                                     </span>
                                 @endif
                             </td>
 
-                            {{-- Document & Summary (Compact, no table stretching!) --}}
-                            <td class="py-3.5 px-6 text-xs text-slate-700 max-w-xs md:max-w-sm">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L18.5 9H15zM7 13h10v1.5H7V13zm0 3h10v1.5H7V16zm0-6h5v1.5H7V10z"/>
-                                        </svg>
-                                    </div>
-                                    <div class="font-bold text-slate-900 truncate" title="{{ $docTitle ?: $log->description }}">
-                                        {{ $docTitle ?: $log->description }}
-                                    </div>
+                            {{-- Document, Project & Context Combined --}}
+                            <td class="py-3 px-4 text-xs text-slate-700 align-top">
+                                <div class="font-bold text-slate-900 break-words leading-snug" title="{{ $docTitle ?: $log->description }}">
+                                    {{ $docTitle ?: $log->description }}
                                 </div>
 
-                                {{-- Context path (Folder / Unit) in 1 compact line --}}
-                                @if(!empty($log->metadata['folder_name']) || !empty($log->metadata['department_name']))
-                                    <div class="text-[11px] text-slate-400 truncate mt-1 pl-8">
-                                        <span>{{ $log->metadata['department_name'] ?? 'Unit' }}</span>
-                                        <span class="mx-1">•</span>
-                                        <span>{{ $log->metadata['folder_name'] ?? 'Folder' }}</span>
-                                    </div>
-                                @endif
+                                <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                    @if($log->isoProject)
+                                        <span class="font-semibold text-slate-700">{{ $log->isoProject->project_name }}</span>
+                                    @endif
+                                    @if(!empty($log->metadata['department_name']))
+                                        <span class="text-slate-300">•</span>
+                                        <span>{{ $log->metadata['department_name'] }}</span>
+                                    @endif
+                                    @if(!empty($log->metadata['folder_name']))
+                                        <span class="text-slate-300">•</span>
+                                        <span class="text-slate-400 truncate max-w-[220px]">{{ $log->metadata['folder_name'] }}</span>
+                                    @endif
+                                </div>
 
-                                {{-- Review Notes: Compact Snippet with Click-to-view in Modal --}}
                                 @if(!empty($log->metadata['review_notes']))
-                                    <div class="mt-1.5 pl-8">
+                                    <div class="mt-1.5">
                                         <button type="button" 
                                                 onclick='openLogDetailModal(@json($logPayload))'
-                                                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-2xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 transition cursor-pointer max-w-full group"
+                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 transition cursor-pointer max-w-full"
                                                 title="Klik untuk membaca catatan lengkap">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
                                             <span class="font-bold shrink-0">Catatan:</span>
-                                            <span class="truncate italic max-w-[160px] sm:max-w-[200px]">"{{ $log->metadata['review_notes'] }}"</span>
-                                            <svg class="w-3 h-3 text-amber-700 shrink-0 opacity-70 group-hover:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
+                                            <span class="truncate italic">"{{ $log->metadata['review_notes'] }}"</span>
                                         </button>
                                     </div>
                                 @endif
                             </td>
 
-                            {{-- Project & Organization --}}
-                            <td class="py-3.5 px-6 text-xs">
-                                @if($log->isoProject)
-                                    <div class="font-bold text-slate-800 line-clamp-1" title="{{ $log->isoProject->project_name }}">{{ $log->isoProject->project_name }}</div>
-                                @endif
-                                @if($log->organization)
-                                    <div class="text-[11px] text-slate-500 font-medium mt-0.5 truncate" title="{{ $log->organization->name }}">{{ $log->organization->name }}</div>
-                                @endif
-                            </td>
-
                             {{-- Action: Open Detail Modal --}}
-                            <td class="py-3.5 px-6 text-center">
+                            <td class="py-3 px-4 text-right align-top">
                                 <button type="button" 
                                         onclick='openLogDetailModal(@json($logPayload))'
-                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs transition cursor-pointer"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs transition cursor-pointer whitespace-nowrap"
                                         title="Lihat rincian lengkap log aktivitas ini">
                                     <span>Detail</span>
-                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                    </svg>
                                 </button>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 px-6 text-center text-slate-400 text-sm">
+                            <td colspan="4" class="py-12 px-6 text-center text-slate-400 text-sm">
                                 <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>

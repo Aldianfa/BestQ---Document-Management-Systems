@@ -7,11 +7,13 @@ use App\Http\Controllers\DepartmentFolderController;
 use App\Http\Controllers\DocumentReferenceController;
 use App\Http\Controllers\DocumentReviewController;
 use App\Http\Controllers\Master\DepartmentController;
+use App\Http\Controllers\Master\IsoStandardClauseController;
 use App\Http\Controllers\Master\IsoStandardController;
 use App\Http\Controllers\Master\IsoStandardFolderController;
 use App\Http\Controllers\Master\OrganizationController;
 use App\Http\Controllers\Master\UserController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProjectClauseAssessmentController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectFolderController;
 use App\Http\Controllers\ProjectGoogleDriveController;
@@ -43,6 +45,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::get('/projects/{project}/clauses/export', [ProjectController::class, 'exportClauseMatrix'])->name('projects.clauses.export');
+    Route::put('/projects/{project}/clauses/{clause}/assessment', [ProjectClauseAssessmentController::class, 'update'])->name('projects.clauses.assessment.update');
 
     // Project Google Drive OAuth Connection (Consultant & Organization Admins)
     Route::get('/projects/{project}/google-drive/connect', [ProjectGoogleDriveController::class, 'connect'])->name('projects.google-drive.connect');
@@ -106,6 +110,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/iso-standards/{standard}/folders', [IsoStandardFolderController::class, 'store'])->name('iso-standard-folders.store');
         Route::put('/iso-standard-folders/{folder}', [IsoStandardFolderController::class, 'update'])->name('iso-standard-folders.update');
         Route::delete('/iso-standard-folders/{folder}', [IsoStandardFolderController::class, 'destroy'])->name('iso-standard-folders.destroy');
+
+        // Master Klausul ISO (Scoped under ISO Standard)
+        Route::post('/iso-standards/{standard}/clauses', [IsoStandardClauseController::class, 'store'])->name('iso-standard-clauses.store');
+        Route::put('/iso-standard-clauses/{clause}', [IsoStandardClauseController::class, 'update'])->name('iso-standard-clauses.update');
+        Route::delete('/iso-standard-clauses/{clause}', [IsoStandardClauseController::class, 'destroy'])->name('iso-standard-clauses.destroy');
 
         // Master Pengguna / Users
         Route::get('/users', [UserController::class, 'index'])->name('users.index');

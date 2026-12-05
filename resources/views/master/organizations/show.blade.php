@@ -112,7 +112,7 @@
     </div>
 
     {{-- Departments Table Card --}}
-    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden" x-data="{ searchQuery: '' }">
+    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
                 <h2 class="text-base font-bold text-slate-900 tracking-tight">Daftar Departemen / Unit Kerja</h2>
@@ -129,69 +129,56 @@
                     </svg>
                 </div>
                 <input type="text" 
-                       x-model="searchQuery"
+                       id="master-depts-search"
+                       oninput="applyMasterDeptsFilter()"
                        placeholder="Cari nama departemen atau kode..."
                        class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3.5 px-6 w-14 text-center">No</th>
-                        <th class="py-3.5 px-6">Nama Departemen / Unit</th>
-                        <th class="py-3.5 px-6 w-36 text-center">Kode</th>
-                        <th class="py-3.5 px-6 w-36 text-center">Status</th>
-                        <th class="py-3.5 px-6 w-44 text-center">Aksi</th>
+                        <th class="py-3 px-4">Departemen / Unit &amp; Kode</th>
+                        <th class="py-3 px-3 w-28 text-center">Status</th>
+                        <th class="py-3 px-4 w-36 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($organization->departments as $idx => $dept)
-                        <tr class="hover:bg-blue-50/30 transition-colors"
-                            x-show="searchQuery === '' || '{{ strtolower(addslashes($dept->name . ' ' . $dept->code)) }}'.includes(searchQuery.toLowerCase())">
-                            <td class="py-4 px-6 text-center font-medium text-slate-400 text-xs">
-                                {{ $idx + 1 }}
-                            </td>
-                            <td class="py-4 px-6 font-bold text-slate-900">
-                                {{ $dept->name }}
-                            </td>
-                            <td class="py-4 px-6 text-center">
-                                <span class="inline-block bg-slate-100 text-slate-700 font-mono font-semibold px-2.5 py-1 rounded-lg text-xs border border-slate-200">
+                        <tr class="master-dept-row hover:bg-blue-50/30 transition-colors"
+                            data-search="{{ strtolower($dept->name . ' ' . $dept->code) }}">
+                            <td class="py-3.5 px-4 align-top">
+                                <div class="font-bold text-slate-900 text-xs sm:text-sm break-words leading-snug">{{ $dept->name }}</div>
+                                <span class="inline-block mt-1 bg-slate-100 text-slate-700 font-mono font-semibold px-1.5 py-0.5 rounded-md text-[11px] border border-slate-200">
                                     {{ $dept->code }}
                                 </span>
                             </td>
-                            <td class="py-4 px-6 text-center">
+                            <td class="py-3.5 px-3 text-center align-top">
                                 @if($dept->is_active)
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         <span>Aktif</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-600 border border-slate-200">
                                         <span>Nonaktif</span>
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                            <td class="py-3.5 px-4 text-right align-top">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     <button type="button" 
                                             onclick="openEditDeptModal({{ $dept->id }}, '{{ addslashes($dept->name) }}', '{{ addslashes($dept->code) }}', {{ $dept->is_active ? 'true' : 'false' }})"
-                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-2xs transition">
-                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
+                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shadow-2xs transition">
                                         <span>Edit</span>
                                     </button>
                                     <form method="POST" action="{{ route('master.departments.destroy', $dept->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus departemen ini?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" 
-                                                class="inline-flex items-center gap-1 bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-2xs transition">
-                                            <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
+                                                class="inline-flex items-center gap-1 bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shadow-2xs transition">
                                             <span>Hapus</span>
                                         </button>
                                     </form>
@@ -200,17 +187,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-12 px-6 text-center text-slate-400 text-sm">
-                                <svg class="w-12 h-12 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                </svg>
+                            <td colspan="3" class="py-12 px-6 text-center text-slate-400 text-sm">
                                 <span class="font-semibold text-slate-600">Belum ada departemen yang ditambahkan ke organisasi ini.</span>
+                            </td>
+                        </tr>
+                        <tr id="master-depts-empty-filter" class="hidden">
+                            <td colspan="3" class="py-10 px-6 text-center text-slate-400 text-xs">
+                                Tidak ada departemen yang cocok dengan kata pencarian.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        <div id="master-depts-pagination" class="hidden px-6 py-3.5 border-t border-slate-100 bg-slate-50/40"></div>
     </div>
 </div>
 
@@ -365,5 +355,35 @@
         document.getElementById('edit_dept_is_active').checked = isActive;
         document.getElementById('modal-edit-dept').classList.remove('hidden');
     }
+
+    function applyMasterDeptsFilter() {
+        const q = (document.getElementById('master-depts-search')?.value || '').toLowerCase().trim();
+        const rows = document.querySelectorAll('.master-dept-row');
+        let matched = 0;
+
+        rows.forEach(row => {
+            const hay = row.getAttribute('data-search') || '';
+            const ok = q === '' || hay.includes(q);
+            row.classList.toggle('hidden', !ok);
+            if (ok) matched++;
+        });
+
+        const emptyRow = document.getElementById('master-depts-empty-filter');
+        if (emptyRow) {
+            emptyRow.classList.toggle('hidden', !(rows.length > 0 && matched === 0));
+        }
+
+        window.BestQPaginator?.refresh('master-depts', true);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'master-depts',
+            itemSelector: '.master-dept-row',
+            barId: 'master-depts-pagination',
+            perPage: 10,
+            itemLabel: 'unit kerja',
+        });
+    });
 </script>
 @endsection

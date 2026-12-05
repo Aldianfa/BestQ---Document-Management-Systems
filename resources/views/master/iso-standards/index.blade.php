@@ -87,7 +87,7 @@
     </div>
 
     {{-- Standards Table Card --}}
-    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden" x-data="{ searchQuery: '' }">
+    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
                 <h2 class="text-base font-bold text-slate-900 tracking-tight">Daftar Standar ISO</h2>
@@ -104,84 +104,69 @@
                     </svg>
                 </div>
                 <input type="text" 
-                       x-model="searchQuery"
+                       id="master-stds-search"
+                       oninput="applyMasterStdsFilter()"
                        placeholder="Cari nama standar atau kode..."
                        class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3.5 px-6 w-14 text-center">No</th>
-                        <th class="py-3.5 px-6">Nama Standar</th>
-                        <th class="py-3.5 px-6 w-40 text-center">Kode Standar</th>
-                        <th class="py-3.5 px-6 w-28 text-center">Versi</th>
-                        <th class="py-3.5 px-6 w-44 text-center">Template Folder</th>
-                        <th class="py-3.5 px-6 w-32 text-center">Status</th>
-                        <th class="py-3.5 px-6 w-56 text-center">Aksi</th>
+                        <th class="py-3 px-4">Standar ISO</th>
+                        <th class="py-3 px-3 w-32 text-center">Template</th>
+                        <th class="py-3 px-3 w-24 text-center">Status</th>
+                        <th class="py-3 px-4 w-52 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($standards as $idx => $std)
-                        <tr class="hover:bg-blue-50/30 transition-colors"
-                            x-show="searchQuery === '' || '{{ strtolower(addslashes($std->name . ' ' . $std->code)) }}'.includes(searchQuery.toLowerCase())">
-                            <td class="py-4 px-6 text-center font-medium text-slate-400 text-xs">
-                                {{ $idx + 1 }}
-                            </td>
-                            <td class="py-4 px-6">
-                                <a href="{{ route('master.iso-standards.show', $std->id) }}" class="font-bold text-slate-900 hover:text-blue-600 transition">
+                        <tr class="master-std-row hover:bg-blue-50/30 transition-colors"
+                            data-search="{{ strtolower($std->name . ' ' . $std->code . ' ' . ($std->version ?? '')) }}">
+                            <td class="py-3.5 px-4 align-top">
+                                <a href="{{ route('master.iso-standards.show', $std->id) }}" class="font-bold text-slate-900 hover:text-blue-600 transition text-xs sm:text-sm break-words leading-snug">
                                     {{ $std->name }}
                                 </a>
+                                <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                                    <span class="inline-block bg-slate-100 text-slate-700 font-mono font-semibold px-1.5 py-0.5 rounded-md text-[11px] border border-slate-200">
+                                        {{ $std->code }}
+                                    </span>
+                                    @if($std->version)
+                                        <span class="text-[11px] text-slate-500 font-mono">v{{ $std->version }}</span>
+                                    @endif
+                                </div>
                                 @if($std->description)
-                                    <div class="text-xs text-slate-400 font-normal mt-0.5 line-clamp-1">{{ $std->description }}</div>
+                                    <div class="text-xs text-slate-400 font-normal mt-1 line-clamp-1">{{ $std->description }}</div>
                                 @endif
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <span class="inline-block bg-slate-100 text-slate-700 font-mono font-semibold px-2.5 py-1 rounded-lg text-xs border border-slate-200">
-                                    {{ $std->code }}
+                            <td class="py-3.5 px-3 text-center align-top">
+                                <span class="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded-md text-xs border border-blue-100 whitespace-nowrap">
+                                    {{ $std->folderTemplates->count() }} Template
                                 </span>
                             </td>
-                            <td class="py-4 px-6 text-center font-mono text-slate-600 text-xs font-medium">
-                                {{ $std->version ?? '-' }}
-                            </td>
-                            <td class="py-4 px-6 text-center">
-                                <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-full text-xs border border-blue-100">
-                                    <svg class="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-                                    </svg>
-                                    <span>{{ $std->folderTemplates->count() }} Template</span>
-                                </span>
-                            </td>
-                            <td class="py-4 px-6 text-center">
+                            <td class="py-3.5 px-3 text-center align-top">
                                 @if($std->is_active)
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         <span>Aktif</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-600 border border-slate-200">
                                         <span>Nonaktif</span>
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                            <td class="py-3.5 px-4 text-right align-top">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     <a href="{{ route('master.iso-standards.show', $std->id) }}" 
-                                       class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-3 py-1.5 rounded-xl text-xs transition border border-blue-200/60">
+                                       class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2.5 py-1 rounded-lg text-xs transition border border-blue-200/60 whitespace-nowrap">
                                         <span>Kelola Template</span>
-                                        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                        </svg>
                                     </a>
                                     <button type="button" 
                                             onclick="openEditStandardModal({{ $std->id }}, '{{ addslashes($std->name) }}', '{{ addslashes($std->code) }}', '{{ addslashes($std->version ?? '') }}', '{{ addslashes($std->description ?? '') }}', {{ $std->is_active ? 'true' : 'false' }})"
-                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-2xs transition">
-                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
+                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shadow-2xs transition">
                                         <span>Edit</span>
                                     </button>
                                 </div>
@@ -189,17 +174,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 px-6 text-center text-slate-400 text-sm">
-                                <svg class="w-12 h-12 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                </svg>
+                            <td colspan="4" class="py-12 px-6 text-center text-slate-400 text-sm">
                                 <span class="font-semibold text-slate-600">Belum ada standar ISO yang terdaftar.</span>
+                            </td>
+                        </tr>
+                        <tr id="master-stds-empty-filter" class="hidden">
+                            <td colspan="4" class="py-10 px-6 text-center text-slate-400 text-xs">
+                                Tidak ada standar ISO yang cocok dengan kata pencarian.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        <div id="master-stds-pagination" class="hidden px-6 py-3.5 border-t border-slate-100 bg-slate-50/40"></div>
     </div>
 </div>
 
@@ -400,5 +388,35 @@
         document.getElementById('edit_std_is_active').checked = isActive;
         document.getElementById('modal-edit-standard').classList.remove('hidden');
     }
+
+    function applyMasterStdsFilter() {
+        const q = (document.getElementById('master-stds-search')?.value || '').toLowerCase().trim();
+        const rows = document.querySelectorAll('.master-std-row');
+        let matched = 0;
+
+        rows.forEach(row => {
+            const hay = row.getAttribute('data-search') || '';
+            const ok = q === '' || hay.includes(q);
+            row.classList.toggle('hidden', !ok);
+            if (ok) matched++;
+        });
+
+        const emptyRow = document.getElementById('master-stds-empty-filter');
+        if (emptyRow) {
+            emptyRow.classList.toggle('hidden', !(rows.length > 0 && matched === 0));
+        }
+
+        window.BestQPaginator?.refresh('master-stds', true);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'master-stds',
+            itemSelector: '.master-std-row',
+            barId: 'master-stds-pagination',
+            perPage: 10,
+            itemLabel: 'standar ISO',
+        });
+    });
 </script>
 @endsection

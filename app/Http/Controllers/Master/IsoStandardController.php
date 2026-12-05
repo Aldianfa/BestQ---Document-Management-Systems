@@ -67,8 +67,11 @@ class IsoStandardController extends Controller
         }
 
         $templates = $this->folderTemplateRepository->getByStandard($id);
+        $clauses = $standard->clauses()
+            ->withCount(['standardFolders', 'documents'])
+            ->get();
 
-        return view('master.iso-standards.show', compact('standard', 'templates'));
+        return view('master.iso-standards.show', compact('standard', 'templates', 'clauses'));
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Contract\Repositories\IsoProjectFolderDocumentRepositoryContract;
 use App\Contract\Services\GoogleDriveServiceContract;
 use App\Enums\DocumentReviewStatus;
 use App\Models\IsoProjectFolderDocument;
+use App\Models\IsoStandardClause;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -26,7 +27,10 @@ class ReviewDocumentService
     }
 
     /**
-     * Review and set status (Approved or NeedsRevision) for a document.
+     * Review and set status (Approved or NeedsRevision) for a document,
+     * optionally syncing ISO clause mappings when controlled by Consultant/Admin.
+     *
+     * @param list<int>|null $clauseIds
      *
      * @throws AuthorizationException
      * @throws InvalidArgumentException
@@ -36,6 +40,7 @@ class ReviewDocumentService
         User $reviewer,
         DocumentReviewStatus $status,
         ?string $notes = null,
+        ?array $clauseIds = null,
     ): IsoProjectFolderDocument {
         // Enforce permissions: Consultant Admin or Organization Admin of the same org
         $project = $document->departmentFolder?->projectFolder?->isoProject;
@@ -54,6 +59,24 @@ class ReviewDocumentService
             throw new InvalidArgumentException('Catatan revisi wajib diisi jika meminta perbaikan berkas.');
         }
 
+        $mappedClauseCodes = null;
+        if ($clauseIds !== null) {
+            $normalizedIds = array_values(array_unique(array_map('intval', $clauseIds)));
+            $validClauses = IsoStandardClause::query()
+                ->where('iso_standard_id', $project?->iso_standard_id)
+                ->whereIn('id', $normalizedIds)
+                ->orderBy('sort_order')
+                ->orderBy('clause_code')
+                ->get();
+
+            if (count($normalizedIds) !== $validClauses->count()) {
+                throw new InvalidArgumentException('Terdapat klausul ISO yang tidak sesuai dengan standar proyek ini.');
+            }
+
+            $document->clauses()->sync($validClauses->pluck('id')->all());
+            $mappedClauseCodes = $validClauses->pluck('clause_code')->values()->all();
+        }
+
         $document->update([
             'status' => $status,
             'review_notes' => $notes,
@@ -65,19 +88,24 @@ class ReviewDocumentService
         $statusLabel = $status->label();
         $desc = "{$reviewer->name} ({$reviewer->role->label()}) menetapkan status '{$statusLabel}' pada dokumen '{$document->document_name}'";
 
+        $logMetadata = [
+            'status' => $status->value,
+            'status_label' => $statusLabel,
+            'review_notes' => $notes,
+        ];
+        if ($mappedClauseCodes !== null) {
+            $logMetadata['clauses'] = $mappedClauseCodes;
+        }
+
         $this->activityLogService->logDocumentAction(
             action: $action,
             document: $document,
             user: $reviewer,
             description: $desc,
-            metadata: [
-                'status' => $status->value,
-                'status_label' => $statusLabel,
-                'review_notes' => $notes,
-            ],
+            metadata: $logMetadata,
         );
 
-        $updatedDocument = $document->fresh();
+        $updatedDocument = $document->fresh(['clauses']);
         $this->notificationService->notifyDocumentReviewed($updatedDocument, $reviewer);
 
         return $updatedDocument;

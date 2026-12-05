@@ -224,17 +224,16 @@
         </div>
     </div>
 
-    {{-- VIEW 2: GOOGLE DRIVE LIST VIEW --}}
+    {{-- VIEW 2: GOOGLE DRIVE LIST VIEW (Zero Horizontal Slide) --}}
     <div id="view-list-container" class="hidden bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3 px-6">Nama Folder</th>
-                        <th class="py-3 px-6 w-36 text-center">Tipe</th>
-                        <th class="py-3 px-6 w-44">Keterangan</th>
-                        <th class="py-3 px-6 w-36 text-center">Jumlah Berkas</th>
-                        <th class="py-3 px-6 w-32 text-center">Aksi</th>
+                        <th class="py-3 px-4">Folder</th>
+                        <th class="py-3 px-3 w-24 text-center">Tipe</th>
+                        <th class="py-3 px-3 w-28 text-center">Berkas</th>
+                        <th class="py-3 px-4 w-24 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="folder-list-body" class="divide-y divide-slate-100">
@@ -251,26 +250,25 @@
                             data-type="{{ $typeKey }}"
                             onclick="window.location='{{ route('department-folders.show', $assignment->id) }}'">
                             
-                            {{-- Folder Name with Google Drive Icon --}}
-                            <td class="py-3.5 px-6">
-                                <div class="flex items-center gap-3">
-                                    {{-- Mini Google Drive Folder Icon --}}
+                            {{-- Folder Name & Description --}}
+                            <td class="py-3.5 px-4 align-top">
+                                <div class="flex items-start gap-2.5 min-w-0">
                                     @if($isReq)
-                                        <div class="w-7 h-6 shrink-0 text-blue-600">
+                                        <div class="w-7 h-6 shrink-0 text-blue-600 mt-0.5">
                                             <svg viewBox="0 0 40 32" fill="none" class="w-full h-full">
                                                 <path d="M3.5 7C3.5 4.79086 5.29086 3 7.5 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157L19.6569 7H33.5C35.7091 7 37.5 8.79086 37.5 11V26C37.5 28.2091 35.7091 30 33.5 30H7.5C5.29086 30 3.5 28.2091 3.5 26V7Z" fill="#1A73E8" fill-opacity="0.2"/>
                                                 <path d="M2.5 11C2.5 9.34315 3.84315 8 5.5 8H34.5C36.1569 8 37.5 9.34315 37.5 11V25C37.5 27.7614 35.2614 30 32.5 30H7.5C4.73858 30 2.5 27.7614 2.5 25V11Z" fill="#1A73E8"/>
                                             </svg>
                                         </div>
                                     @elseif($isStd)
-                                        <div class="w-7 h-6 shrink-0 text-amber-500">
+                                        <div class="w-7 h-6 shrink-0 text-amber-500 mt-0.5">
                                             <svg viewBox="0 0 40 32" fill="none" class="w-full h-full">
                                                 <path d="M3.5 7C3.5 4.79086 5.29086 3 7.5 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157L19.6569 7H33.5C35.7091 7 37.5 8.79086 37.5 11V26C37.5 28.2091 35.7091 30 33.5 30H7.5C5.29086 30 3.5 28.2091 3.5 26V7Z" fill="#F4B400" fill-opacity="0.2"/>
                                                 <path d="M2.5 11C2.5 9.34315 3.84315 8 5.5 8H34.5C36.1569 8 37.5 9.34315 37.5 11V25C37.5 27.7614 35.2614 30 32.5 30H7.5C4.73858 30 2.5 27.7614 2.5 25V11Z" fill="#F4B400"/>
                                             </svg>
                                         </div>
                                     @else
-                                        <div class="w-7 h-6 shrink-0 text-purple-600">
+                                        <div class="w-7 h-6 shrink-0 text-purple-600 mt-0.5">
                                             <svg viewBox="0 0 40 32" fill="none" class="w-full h-full">
                                                 <path d="M3.5 7C3.5 4.79086 5.29086 3 7.5 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157L19.6569 7H33.5C35.7091 7 37.5 8.79086 37.5 11V26C37.5 28.2091 35.7091 30 33.5 30H7.5C5.29086 30 3.5 28.2091 3.5 26V7Z" fill="#9333EA" fill-opacity="0.2"/>
                                                 <path d="M2.5 11C2.5 9.34315 3.84315 8 5.5 8H34.5C36.1569 8 37.5 9.34315 37.5 11V25C37.5 27.7614 35.2614 30 32.5 30H7.5C4.73858 30 2.5 27.7614 2.5 25V11Z" fill="#9333EA"/>
@@ -278,47 +276,44 @@
                                         </div>
                                     @endif
 
-                                    <span class="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
-                                        {{ $pFolder?->folder_name }}
-                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors text-xs sm:text-sm break-words leading-snug">
+                                            {{ $pFolder?->folder_name }}
+                                        </div>
+                                        @if($pFolder?->description)
+                                            <div class="text-xs text-slate-400 line-clamp-1 mt-0.5">{{ $pFolder->description }}</div>
+                                        @endif
+                                    </div>
                                 </div>
                             </td>
 
                             {{-- Folder Type Badge --}}
-                            <td class="py-3.5 px-6 text-center">
+                            <td class="py-3.5 px-3 text-center align-top">
                                 @if($isReq)
-                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60">
                                         Wajib
                                     </span>
                                 @elseif($isStd)
-                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/60">
                                         Opsional
                                     </span>
                                 @else
-                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/60">
                                         Kustom
                                     </span>
                                 @endif
                             </td>
 
-                            {{-- Description --}}
-                            <td class="py-3.5 px-6 text-xs text-slate-500 truncate max-w-xs">
-                                {{ $pFolder?->description ?? '-' }}
-                            </td>
-
                             {{-- Document Count --}}
-                            <td class="py-3.5 px-6 text-center">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    <span>{{ $docsCount }} Berkas</span>
+                            <td class="py-3.5 px-3 text-center align-top">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">
+                                    {{ $docsCount }} Berkas
                                 </span>
                             </td>
 
                             {{-- Action --}}
-                            <td class="py-3.5 px-6 text-center">
-                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 group-hover:text-blue-800">
+                            <td class="py-3.5 px-4 text-right align-top">
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 group-hover:text-blue-800 whitespace-nowrap">
                                     <span>Buka</span>
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -328,7 +323,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-12 text-center text-slate-400 text-sm">
+                            <td colspan="4" class="py-12 text-center text-slate-400 text-sm">
                                 Belum ada folder penugasan.
                             </td>
                         </tr>
@@ -337,6 +332,7 @@
             </table>
         </div>
     </div>
+    <div id="my-folders-pagination" class="hidden bg-white border border-slate-200/90 rounded-2xl px-5 py-3 shadow-xs"></div>
 </div>
 
 {{-- Google Drive View Mode Switcher & Filter Scripts --}}
@@ -401,11 +397,10 @@
             const matchQuery = !query || name.includes(query);
             const matchType = currentTypeFilter === 'all' || type === currentTypeFilter;
 
-            if (matchQuery && matchType) {
-                card.style.display = '';
+            const ok = matchQuery && matchType;
+            card.classList.toggle('hidden', !ok);
+            if (ok) {
                 visibleCount++;
-            } else {
-                card.style.display = 'none';
             }
         });
 
@@ -415,20 +410,27 @@
             const matchQuery = !query || name.includes(query);
             const matchType = currentTypeFilter === 'all' || type === currentTypeFilter;
 
-            if (matchQuery && matchType) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
+            row.classList.toggle('hidden', !(matchQuery && matchType));
         });
 
         document.getElementById('folder-count-label').textContent = visibleCount + ' Folder';
+        window.BestQPaginator?.refresh('my-folders', true);
     }
 
     // Initialize saved view preference on load
     document.addEventListener('DOMContentLoaded', () => {
         const savedView = localStorage.getItem('bestq_folder_view_mode') || 'grid';
         setFolderView(savedView);
+
+        window.BestQPaginator?.register({
+            id: 'my-folders',
+            itemSelector: '.folder-card',
+            secondaryItemSelector: '.folder-row',
+            barId: 'my-folders-pagination',
+            perPage: 12,
+            perPageOptions: [8, 12, 24, 48],
+            itemLabel: 'folder',
+        });
     });
 </script>
 @endsection

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contract\Repositories\IsoProjectDepartmentFolderRepositoryContract;
 use App\Contract\Repositories\IsoProjectFolderDocumentRepositoryContract;
 use App\Contract\Services\GoogleDriveServiceContract;
+use App\Models\IsoProjectDepartmentFolder;
 use App\Models\IsoProjectFolderDocument;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -87,6 +88,8 @@ class ProjectFolderDocumentService
             'created_by' => $userId,
         ]);
 
+        $inheritedClauseCodes = $this->attachDefaultFolderClauses($departmentFolder, $created);
+
         $user = $userId ? User::find($userId) : null;
         $this->activityLogService->logDocumentAction(
             action: 'document_submitted',
@@ -98,6 +101,7 @@ class ProjectFolderDocumentService
                 'original_filename' => $uploaded['original_filename'],
                 'file_size' => $uploaded['file_size'],
                 'drive_file_id' => $uploaded['file_id'],
+                'inherited_clauses' => $inheritedClauseCodes,
             ],
         );
 
@@ -142,12 +146,17 @@ class ProjectFolderDocumentService
             'created_by' => $userId,
         ]);
 
+        $inheritedClauseCodes = $this->attachDefaultFolderClauses($departmentFolder, $created);
+
         $user = $userId ? User::find($userId) : null;
         $this->activityLogService->logDocumentAction(
             action: 'document_submitted',
             document: $created,
             user: $user,
             description: ($user ? "{$user->name} mendaftarkan" : 'Pendaftaran') . " dokumen '{$created->document_name}'",
+            metadata: [
+                'inherited_clauses' => $inheritedClauseCodes,
+            ],
         );
 
         $this->notificationService->notifyDocumentSubmitted($created, $user, false);
@@ -267,5 +276,26 @@ class ProjectFolderDocumentService
         );
 
         return $this->documentRepository->delete($documentId);
+    }
+
+    /**
+     * Automatically inherit default ISO clauses from the folder's standard template.
+     *
+     * @return list<string>
+     */
+    private function attachDefaultFolderClauses(
+        IsoProjectDepartmentFolder $departmentFolder,
+        IsoProjectFolderDocument $document,
+    ): array {
+        $departmentFolder->loadMissing('projectFolder.isoStandardFolder.clauses');
+        $defaultClauses = $departmentFolder->projectFolder?->isoStandardFolder?->clauses;
+
+        if (! $defaultClauses || $defaultClauses->isEmpty()) {
+            return [];
+        }
+
+        $document->clauses()->sync($defaultClauses->pluck('id')->all());
+
+        return $defaultClauses->pluck('clause_code')->values()->all();
     }
 }

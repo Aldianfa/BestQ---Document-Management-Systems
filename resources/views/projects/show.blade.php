@@ -137,12 +137,18 @@
             </div>
 
             {{-- Right: Clean Mode Switcher --}}
-            <div class="bg-slate-200/60 p-0.5 rounded-lg flex items-center gap-0.5 shrink-0 self-start sm:self-auto">
+            <div class="bg-slate-200/60 p-0.5 rounded-lg flex items-center gap-0.5 shrink-0 self-start sm:self-auto flex-wrap">
                 <button type="button" 
                         id="btn-mode-dept" 
                         onclick="switchMainMode('dept')"
                         class="px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer bg-white text-blue-600 shadow-2xs">
                     Per Unit
+                </button>
+                <button type="button" 
+                        id="btn-mode-clauses" 
+                        onclick="switchMainMode('clauses')"
+                        class="px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                    Matriks Klausul ({{ $clauseMatrix['summary']['compliance_percent'] }}%)
                 </button>
                 <button type="button" 
                         id="btn-mode-folders" 
@@ -305,7 +311,19 @@
                                         </button>
                                     </div>
 
-                                    <div class="flex items-center gap-1.5 text-xs shrink-0">
+                                    <div class="flex items-center gap-1.5 text-xs shrink-0 flex-wrap">
+                                        @if($projectClauses->isNotEmpty())
+                                            <select id="clause-filter-{{ $dept->id }}"
+                                                    onchange="filterDocumentsByClause(this.value)"
+                                                    aria-label="Filter berdasarkan klausul ISO"
+                                                    class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 text-[11px] font-semibold focus:outline-none focus:border-blue-500 max-w-[175px] cursor-pointer">
+                                                <option value="all">Semua Klausul</option>
+                                                @foreach($projectClauses as $pClause)
+                                                    <option value="{{ $pClause->id }}">{{ $pClause->clause_code }} - {{ \Illuminate\Support\Str::limit($pClause->title, 26) }}</option>
+                                                @endforeach
+                                            </select>
+                                        @endif
+
                                         <button type="button" 
                                                 id="btn-toggle-empty-{{ $dept->id }}"
                                                 onclick="toggleHideEmptyFolders('{{ $dept->id }}')"
@@ -415,47 +433,69 @@
                                                     Unit {{ $dept->name }} belum mengunggah dokumen pada folder ini.
                                                 </div>
                                             @else
-                                                <div class="overflow-x-auto">
-                                                    <table class="w-full text-left border-collapse text-xs">
+                                                <div>
+                                                    <table class="w-full table-fixed text-left border-collapse text-xs">
                                                         <thead>
-                                                            <tr class="text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-100 pb-2">
-                                                                <th class="pb-2.5 pl-2">Nama Dokumen</th>
-                                                                <th class="pb-2.5 px-4 text-center w-36">Status Review</th>
-                                                                <th class="pb-2.5 px-4 text-center w-36">Pengunggah</th>
-                                                                <th class="pb-2.5 px-4 text-center w-28">Berkas Drive</th>
-                                                                <th class="pb-2.5 pr-2 text-center w-48">Aksi Review</th>
+                                                            <tr class="text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-100">
+                                                                <th class="pb-2.5 pl-1 pr-3">Dokumen</th>
+                                                                <th class="pb-2.5 px-2 text-center w-32">Status</th>
+                                                                <th class="pb-2.5 pl-2 pr-1 text-right w-48">Aksi</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody class="divide-y divide-slate-100">
                                                             @foreach($documents as $doc)
+                                                                @php
+                                                                    $docClauseIds = $doc->clauses->pluck('id')->values()->all();
+                                                                    $folderDefaultClauseIds = $folder->isoStandardFolder?->clauses?->pluck('id')->values()->all() ?? [];
+                                                                @endphp
                                                                 <tr id="doc-row-{{ $doc->id }}" 
                                                                     data-status="{{ $doc->status->value }}"
+                                                                    data-clause-ids="{{ implode(',', $docClauseIds) }}"
                                                                     class="doc-row hover:bg-slate-50/70 transition-colors group">
                                                                     
-                                                                    {{-- Document Name --}}
-                                                                    <td class="py-3 pl-2">
-                                                                        <div class="flex items-center gap-2.5">
-                                                                            <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 shadow-2xs">
+                                                                    {{-- Document Name, Clauses & Uploader Meta --}}
+                                                                    <td class="py-3 pl-1 pr-3 align-top">
+                                                                        <div class="flex items-start gap-2.5 min-w-0">
+                                                                            <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 shadow-2xs mt-0.5">
                                                                                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
                                                                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L18.5 9H15zM7 13h10v1.5H7V13zm0 3h10v1.5H7V16zm0-6h5v1.5H7V10z"/>
                                                                                 </svg>
                                                                             </div>
-                                                                            <div class="min-w-0">
-                                                                                <div class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-xs truncate max-w-sm sm:max-w-md">
+                                                                            <div class="min-w-0 flex-1">
+                                                                                <div class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-xs break-words leading-snug">
                                                                                     {{ $doc->document_name }}
                                                                                 </div>
                                                                                 @if($doc->description)
-                                                                                    <div class="text-[11px] text-slate-400 truncate max-w-xs">{{ $doc->description }}</div>
+                                                                                    <div class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">{{ $doc->description }}</div>
+                                                                                @endif
+                                                                                <div class="mt-1 text-[11px] text-slate-400 flex items-center gap-1.5 flex-wrap">
+                                                                                    <span class="font-medium text-slate-600">{{ $doc->creator?->name ?? 'PIC Unit' }}</span>
+                                                                                    <span>•</span>
+                                                                                    <span>{{ $doc->created_at->format('d/m/Y') }}</span>
+                                                                                </div>
+                                                                                @if($projectClauses->isNotEmpty())
+                                                                                    <div id="doc-clauses-container-{{ $doc->id }}" class="mt-1.5 flex items-center gap-1 flex-wrap">
+                                                                                        @forelse($doc->clauses as $c)
+                                                                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70"
+                                                                                                  title="Klausul {{ $c->clause_code }}: {{ $c->title }}">
+                                                                                                {{ $c->clause_code }}
+                                                                                            </span>
+                                                                                        @empty
+                                                                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-400 border border-slate-200/70">
+                                                                                                Belum dipetakan
+                                                                                            </span>
+                                                                                        @endforelse
+                                                                                    </div>
                                                                                 @endif
                                                                             </div>
                                                                         </div>
                                                                     </td>
 
                                                                     {{-- Status Review Column --}}
-                                                                    <td class="py-3 px-4 text-center">
+                                                                    <td class="py-3 px-2 text-center align-top">
                                                                         <div id="status-badge-container-{{ $doc->id }}">
                                                                             @if($doc->isApproved())
-                                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80"
+                                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 whitespace-nowrap"
                                                                                       title="Diverifikasi oleh {{ $doc->reviewer?->name ?? 'Reviewer' }} ({{ $doc->reviewed_at?->format('d/m/Y') }})">
                                                                                     <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -465,68 +505,54 @@
                                                                             @elseif($doc->needsRevision())
                                                                                 <button type="button" 
                                                                                         onclick="openRevisionNotesModal('{{ addslashes($doc->document_name) }}', '{{ addslashes($doc->reviewer?->name ?? 'Reviewer') }}', '{{ $doc->reviewed_at?->format('d/m/Y H:i') }}', '{{ addslashes($doc->review_notes ?? '') }}')"
-                                                                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition cursor-pointer"
+                                                                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition cursor-pointer whitespace-nowrap"
                                                                                         title="Klik untuk membaca catatan revisi">
                                                                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                                                                     <span>Perlu Revisi</span>
-                                                                                    <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                                                    </svg>
                                                                                 </button>
                                                                             @else
-                                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-blue-50 text-blue-800 border border-blue-200/80">
-                                                                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-blue-50 text-blue-800 border border-blue-200/80 whitespace-nowrap">
+                                                                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                                                                                     <span>Menunggu Review</span>
                                                                                 </span>
                                                                             @endif
                                                                         </div>
                                                                     </td>
 
-                                                                    {{-- Uploader & Date --}}
-                                                                    <td class="py-3 px-4 text-center text-slate-500">
-                                                                        <div class="font-medium text-slate-700 truncate max-w-[120px] mx-auto">{{ $doc->creator?->name ?? 'PIC Unit' }}</div>
-                                                                        <div class="text-[10px] text-slate-400">{{ $doc->created_at->format('d/m/Y') }}</div>
-                                                                    </td>
-
-                                                                    {{-- Google Drive Link --}}
-                                                                    <td class="py-3 px-4 text-center">
-                                                                        <a href="{{ $doc->drive_url }}" 
-                                                                           target="_blank" 
-                                                                           rel="noopener noreferrer" 
-                                                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition font-semibold"
-                                                                           title="Buka berkas di Google Drive (Tab Baru)">
-                                                                            <span>Buka</span>
-                                                                            <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                                                            </svg>
-                                                                        </a>
-                                                                    </td>
-
-                                                                    {{-- Review Action Button with Side-by-Side In-App Preview --}}
-                                                                    <td class="py-3 pr-2 text-center">
-                                                                        @if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
-                                                                            <button type="button"
-                                                                                    id="btn-review-doc-{{ $doc->id }}"
-                                                                                    data-doc-id="{{ $doc->id }}"
-                                                                                    data-doc-name="{{ $doc->document_name }}"
-                                                                                    data-drive-url="{{ $doc->drive_url }}"
-                                                                                    data-doc-status="{{ $doc->status->value }}"
-                                                                                    data-review-notes="{{ $doc->review_notes ?? '' }}"
-                                                                                    data-dept-name="{{ $dept->name }}"
-                                                                                    data-folder-name="{{ $folder->folder_name }}"
-                                                                                    data-dept-id="{{ $dept->id }}"
-                                                                                    data-assignment-id="{{ $assignment->id }}"
-                                                                                    onclick="openSideBySideReviewFromButton(this)"
-                                                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-2xs hover:shadow transition cursor-pointer">
-                                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                                    {{-- Combined Drive & Review Actions (Zero Slide) --}}
+                                                                    <td class="py-3 pl-2 pr-1 text-right align-top">
+                                                                        <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                                                                            <a href="{{ $doc->drive_url }}" 
+                                                                               target="_blank" 
+                                                                               rel="noopener noreferrer" 
+                                                                               class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition font-semibold text-[11px]"
+                                                                               title="Buka berkas di Google Drive (Tab Baru)">
+                                                                                <span>Drive</span>
+                                                                                <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                                                                                 </svg>
-                                                                                <span id="btn-review-label-{{ $doc->id }}">{{ $doc->isApproved() ? 'Ubah Review' : 'Preview & Review' }}</span>
-                                                                            </button>
-                                                                        @else
-                                                                            <span class="text-slate-300">-</span>
-                                                                        @endif
+                                                                            </a>
+
+                                                                            @if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
+                                                                                <button type="button"
+                                                                                        id="btn-review-doc-{{ $doc->id }}"
+                                                                                        data-doc-id="{{ $doc->id }}"
+                                                                                        data-doc-name="{{ $doc->document_name }}"
+                                                                                        data-drive-url="{{ $doc->drive_url }}"
+                                                                                        data-doc-status="{{ $doc->status->value }}"
+                                                                                        data-review-notes="{{ $doc->review_notes ?? '' }}"
+                                                                                        data-dept-name="{{ $dept->name }}"
+                                                                                        data-folder-name="{{ $folder->folder_name }}"
+                                                                                        data-dept-id="{{ $dept->id }}"
+                                                                                        data-assignment-id="{{ $assignment->id }}"
+                                                                                        data-clause-ids='@json($docClauseIds)'
+                                                                                        data-default-clause-ids='@json($folderDefaultClauseIds)'
+                                                                                        onclick="openSideBySideReviewFromButton(this)"
+                                                                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold shadow-2xs transition cursor-pointer whitespace-nowrap">
+                                                                                    <span id="btn-review-label-{{ $doc->id }}">{{ $doc->isApproved() ? 'Ubah Review' : 'Preview & Review' }}</span>
+                                                                                </button>
+                                                                            @endif
+                                                                        </div>
                                                                     </td>
                                                                 </tr>
                                                             @endforeach
@@ -547,13 +573,283 @@
                                     </div>
                                 @endforelse
                             </div>
+                            <div id="dept-folders-pagination-{{ $dept->id }}" class="hidden bg-white border border-slate-200/90 rounded-2xl px-4 py-3 shadow-xs"></div>
                         </div>
                     @endforeach
                 </div>
             </div>
         </div>
 
-        {{-- VIEW MODE 2: STRUKTUR MASTER FOLDER (OVERVIEW PROYEK) --}}
+        {{-- VIEW MODE 2: MATRIKS KEPATUHAN KLAUSUL ISO --}}
+        <div id="view-clause-matrix" class="hidden space-y-4">
+            @php
+                $cmSummary = $clauseMatrix['summary'];
+                $cmRows = $clauseMatrix['rows'];
+                $canAssessClauses = Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin();
+            @endphp
+
+            {{-- Summary Strip + Export CSV --}}
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900">Matriks Kepatuhan Klausul {{ $project->isoStandard?->code ?? 'ISO' }}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Tolak ukur pemenuhan klausul berdasarkan dokumen terverifikasi (target minimal dokumen + verifikasi akhir konsultan).
+                        </p>
+                    </div>
+                    <a href="{{ route('projects.clauses.export', $project->id) }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-semibold shadow-2xs transition self-start md:self-auto shrink-0">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Export CSV Matriks Klausul</span>
+                    </a>
+                </div>
+
+                {{-- Metric Cards --}}
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70">
+                        <div class="text-[11px] font-semibold text-blue-700">Kepatuhan Klausul Wajib</div>
+                        <div class="text-xl font-bold text-blue-950 mt-0.5">{{ $cmSummary['compliance_percent'] }}%</div>
+                        <div class="text-[11px] text-blue-700/80">{{ $cmSummary['fulfilled_mandatory_clauses'] }} / {{ $cmSummary['mandatory_clauses'] }} klausul wajib</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
+                        <div class="text-[11px] font-semibold text-emerald-700">Terpenuhi</div>
+                        <div class="text-xl font-bold text-emerald-950 mt-0.5">{{ $cmSummary['fulfilled_count'] }}</div>
+                        <div class="text-[11px] text-emerald-700/80">Siap audit</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/70">
+                        <div class="text-[11px] font-semibold text-amber-800">Sebagian</div>
+                        <div class="text-xl font-bold text-amber-950 mt-0.5">{{ $cmSummary['partial_count'] }}</div>
+                        <div class="text-[11px] text-amber-700/80">Belum capai target</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-200/70">
+                        <div class="text-[11px] font-semibold text-sky-700">Dalam Review</div>
+                        <div class="text-xl font-bold text-sky-950 mt-0.5">{{ $cmSummary['in_review_count'] + $cmSummary['needs_revision_count'] }}</div>
+                        <div class="text-[11px] text-sky-700/80">Menunggu / revisi</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200/70">
+                        <div class="text-[11px] font-semibold text-rose-700">Belum Ada Bukti</div>
+                        <div class="text-xl font-bold text-rose-950 mt-0.5">{{ $cmSummary['gap_count'] }}</div>
+                        <div class="text-[11px] text-rose-700/80">Gap perlu diisi</div>
+                    </div>
+                </div>
+
+                {{-- Filter Bar for Clause Matrix --}}
+                <div class="pt-3 border-t border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" onclick="filterClauseMatrix('all')" data-cm-filter="all"
+                                class="cm-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-blue-600 text-white shadow-2xs">
+                            Semua ({{ $cmSummary['total_clauses'] }})
+                        </button>
+                        <button type="button" onclick="filterClauseMatrix('gap')" data-cm-filter="gap"
+                                class="cm-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80">
+                            Belum Ada Bukti ({{ $cmSummary['gap_count'] }})
+                        </button>
+                        <button type="button" onclick="filterClauseMatrix('partial')" data-cm-filter="partial"
+                                class="cm-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80">
+                            Sebagian ({{ $cmSummary['partial_count'] }})
+                        </button>
+                        <button type="button" onclick="filterClauseMatrix('in_review')" data-cm-filter="in_review"
+                                class="cm-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80">
+                            Dalam Review ({{ $cmSummary['in_review_count'] + $cmSummary['needs_revision_count'] }})
+                        </button>
+                        <button type="button" onclick="filterClauseMatrix('fulfilled')" data-cm-filter="fulfilled"
+                                class="cm-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80">
+                            Terpenuhi ({{ $cmSummary['fulfilled_count'] }})
+                        </button>
+                    </div>
+
+                    <div class="relative w-full md:w-64 shrink-0">
+                        <input type="text"
+                               id="cm-search-input"
+                               oninput="applyClauseMatrixFilters()"
+                               placeholder="Cari kode atau judul klausul..."
+                               class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 transition">
+                        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Clause Accordion Rows --}}
+            <div id="cm-rows-container" class="space-y-2.5">
+                <div id="cm-empty-filter" class="hidden py-10 text-center text-slate-400 text-xs bg-white rounded-2xl border border-dashed border-slate-200">
+                    Tidak ada klausul yang cocok dengan filter saat ini.
+                </div>
+
+                @forelse($cmRows as $row)
+                    @php
+                        $cl = $row['clause'];
+                        $st = $row['status'];
+                        $badgeClass = match ($st) {
+                            'fulfilled' => 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+                            'partial' => 'bg-amber-50 text-amber-800 border-amber-200/80',
+                            'in_review' => 'bg-blue-50 text-blue-800 border-blue-200/80',
+                            'needs_revision' => 'bg-orange-50 text-orange-800 border-orange-200/80',
+                            default => 'bg-rose-50 text-rose-700 border-rose-200/80',
+                        };
+                    @endphp
+                    <div class="cm-clause-card bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden"
+                         data-cm-status="{{ $st }}"
+                         data-cm-search="{{ strtolower($cl->clause_code . ' ' . $cl->title . ' ' . ($cl->description ?? '')) }}">
+
+                        {{-- Clause Row Header --}}
+                        <div onclick="toggleClauseMatrixRow({{ $cl->id }})"
+                             role="button"
+                             tabindex="0"
+                             class="p-4 hover:bg-slate-50/70 transition cursor-pointer flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 select-none">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 shrink-0">
+                                    {{ $cl->clause_code }}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="font-bold text-slate-900 text-sm">{{ $cl->title }}</h4>
+                                        @if($cl->is_mandatory)
+                                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200/70">Wajib</span>
+                                        @else
+                                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wide bg-slate-100 text-slate-600 border border-slate-200/80">Opsional</span>
+                                        @endif
+                                        @if($row['is_manual_override'])
+                                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/70"
+                                                  title="Verifikasi manual oleh {{ $row['assessed_by_name'] ?? 'Konsultan' }}{{ $row['assessment_notes'] ? ': ' . $row['assessment_notes'] : '' }}">
+                                                Verifikasi Manual
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                                        <span><strong>{{ $row['approved_count'] }}/{{ $row['min_documents'] }}</strong> Terverifikasi</span>
+                                        <span class="text-slate-300">•</span>
+                                        <span>{{ $row['total_documents'] }} Total Dokumen</span>
+                                        @if($row['contributing_units_count'] > 0)
+                                            <span class="text-slate-300">•</span>
+                                            <span>{{ $row['contributing_units_count'] }} Unit ({{ implode(', ', array_slice($row['contributing_units'], 0, 3)) }}{{ $row['contributing_units_count'] > 3 ? ', ...' : '' }})</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 self-start lg:self-auto shrink-0">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border {{ $badgeClass }}">
+                                    {{ $row['status_label'] }}
+                                </span>
+
+                                @if($canAssessClauses)
+                                    <button type="button"
+                                            onclick="event.stopPropagation(); openClauseAssessmentModal({{ $cl->id }}, '{{ addslashes($cl->clause_code) }}', '{{ addslashes($cl->title) }}', '{{ $row['override_status'] ?? 'auto' }}', '{{ addslashes($row['assessment_notes'] ?? '') }}', {{ $row['approved_count'] }}, {{ $row['min_documents'] }})"
+                                            class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/90 text-xs font-semibold transition cursor-pointer shadow-2xs">
+                                        Atur Status
+                                    </button>
+                                @endif
+
+                                <div class="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400">
+                                    <svg id="cm-chevron-{{ $cl->id }}" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Clause Accordion Body: Evidence Documents --}}
+                        <div id="cm-body-{{ $cl->id }}" class="hidden border-t border-slate-100 bg-slate-50/40 p-4 space-y-3">
+                            @if($cl->description)
+                                <p class="text-xs text-slate-500 leading-relaxed">{{ $cl->description }}</p>
+                            @endif
+
+                            @if($row['is_manual_override'] && $row['assessment_notes'])
+                                <div class="p-3 rounded-xl bg-purple-50/70 border border-purple-200/70 text-xs text-purple-950">
+                                    <div class="font-semibold text-purple-900">
+                                        Catatan Verifikasi Manual ({{ $row['assessed_by_name'] ?? 'Konsultan' }}{{ $row['assessed_at'] ? ' • ' . $row['assessed_at']->format('d/m/Y H:i') : '' }}):
+                                    </div>
+                                    <div class="mt-0.5 text-purple-900/90">{{ $row['assessment_notes'] }}</div>
+                                </div>
+                            @endif
+
+                            @if(empty($row['documents']))
+                                <div class="py-5 text-center text-xs text-slate-400 bg-white rounded-xl border border-dashed border-slate-200">
+                                    Belum ada dokumen yang dikaitkan ke klausul {{ $cl->clause_code }}.
+                                </div>
+                            @else
+                                <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+                                    <table class="w-full table-fixed text-left border-collapse text-xs">
+                                        <thead>
+                                            <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-400 uppercase tracking-wider font-semibold">
+                                                <th class="py-2.5 px-3">Dokumen &amp; Folder</th>
+                                                <th class="py-2.5 px-3 w-36">Unit Kerja</th>
+                                                <th class="py-2.5 px-2 w-28 text-center">Status</th>
+                                                <th class="py-2.5 px-3 w-36 text-right">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            @foreach($row['documents'] as $ev)
+                                                @php
+                                                    $evDoc = $ev['document'];
+                                                    $evClauseIds = $evDoc->clauses->pluck('id')->values()->all();
+                                                @endphp
+                                                <tr class="hover:bg-slate-50/70">
+                                                    <td class="py-2.5 px-3">
+                                                        <div class="font-semibold text-slate-900 break-words leading-snug">{{ $evDoc->document_name }}</div>
+                                                        <div class="text-[11px] text-slate-400 truncate mt-0.5" title="{{ $ev['folder_name'] }}">{{ $ev['folder_name'] }}</div>
+                                                    </td>
+                                                    <td class="py-2.5 px-3 text-slate-600">
+                                                        <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{ $ev['department_code'] }}</span>
+                                                        <div class="text-[11px] text-slate-500 truncate mt-0.5" title="{{ $ev['department_name'] }}">{{ $ev['department_name'] }}</div>
+                                                    </td>
+                                                    <td class="py-2.5 px-2 text-center">
+                                                        @if($evDoc->isApproved())
+                                                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 whitespace-nowrap">Terverifikasi</span>
+                                                        @elseif($evDoc->needsRevision())
+                                                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap">Perlu Revisi</span>
+                                                        @else
+                                                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200/80 whitespace-nowrap">Menunggu</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="py-2.5 px-3 text-right">
+                                                        <div class="inline-flex items-center justify-end gap-1.5">
+                                                            <a href="{{ $evDoc->drive_url }}" target="_blank" rel="noopener noreferrer"
+                                                               class="px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold transition">
+                                                                Drive
+                                                            </a>
+                                                            @if($canAssessClauses)
+                                                                <button type="button"
+                                                                        data-doc-id="{{ $evDoc->id }}"
+                                                                        data-doc-name="{{ $evDoc->document_name }}"
+                                                                        data-drive-url="{{ $evDoc->drive_url }}"
+                                                                        data-doc-status="{{ $evDoc->status->value }}"
+                                                                        data-review-notes="{{ $evDoc->review_notes ?? '' }}"
+                                                                        data-dept-name="{{ $ev['department_name'] }}"
+                                                                        data-folder-name="{{ $ev['folder_name'] }}"
+                                                                        data-dept-id="{{ $ev['department_id'] }}"
+                                                                        data-assignment-id="{{ $ev['assignment_id'] }}"
+                                                                        data-clause-ids='@json($evClauseIds)'
+                                                                        data-default-clause-ids="[]"
+                                                                        onclick="openSideBySideReviewFromButton(this)"
+                                                                        class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer transition">
+                                                                    Review
+                                                                </button>
+                                                            @endif
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-12 text-center text-slate-400 text-sm bg-white rounded-2xl border border-slate-200">
+                        Standar ISO proyek ini belum memiliki daftar klausul. Consultant Admin dapat menambahkannya di menu Master Standar ISO.
+                    </div>
+                @endforelse
+            </div>
+            <div id="cm-pagination" class="hidden bg-white border border-slate-200/90 rounded-2xl px-5 py-3 shadow-xs"></div>
+        </div>
+
+        {{-- VIEW MODE 3: STRUKTUR MASTER FOLDER (OVERVIEW PROYEK) --}}
         <div id="view-master-folders" class="hidden space-y-4">
             <div class="flex items-center justify-between px-1">
                 <span class="text-xs font-semibold text-slate-500">Menampilkan seluruh konfigurasi folder aktif pada proyek ini.</span>
@@ -589,7 +885,7 @@
                         $isReq = $isStd && $folder->isoStandardFolder?->is_required;
                         $docSum = $folder->departmentFolders->sum(fn($df) => $df->documents->count());
                     @endphp
-                    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+                    <div class="proj-master-folder-card bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
                         <div>
                             <div class="flex items-start justify-between gap-3 mb-3">
                                 <div class="w-12 h-10 shrink-0 {{ $isReq ? 'text-blue-600' : ($isStd ? 'text-amber-500' : 'text-purple-600') }}">
@@ -619,13 +915,13 @@
 
             {{-- List View --}}
             <div id="show-list-view" class="hidden bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-                <table class="w-full text-left border-collapse text-sm">
+                <table class="w-full table-fixed text-left border-collapse text-sm">
                     <thead>
                         <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                            <th class="py-3 px-6">Nama Folder</th>
-                            <th class="py-3 px-6 w-36 text-center">Tipe</th>
-                            <th class="py-3 px-6 w-40 text-center">Unit Ditugaskan</th>
-                            <th class="py-3 px-6 w-36 text-center">Total Berkas</th>
+                            <th class="py-3 px-4">Nama Folder</th>
+                            <th class="py-3 px-3 w-24 text-center">Tipe</th>
+                            <th class="py-3 px-3 w-24 text-center">Unit</th>
+                            <th class="py-3 px-4 w-28 text-center">Berkas</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -635,19 +931,19 @@
                                 $isReq = $isStd && $folder->isoStandardFolder?->is_required;
                                 $docSum = $folder->departmentFolders->sum(fn($df) => $df->documents->count());
                             @endphp
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="py-3.5 px-6 font-semibold text-slate-900 flex items-center gap-3">
+                            <tr class="proj-master-folder-row hover:bg-slate-50/80 transition-colors">
+                                <td class="py-3.5 px-4 font-semibold text-slate-900 text-xs break-words">
                                     <span>{{ $folder->folder_name }}</span>
                                 </td>
-                                <td class="py-3.5 px-6 text-center">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full {{ $isReq ? 'bg-blue-50 text-blue-700' : ($isStd ? 'bg-amber-50 text-amber-700' : 'bg-purple-50 text-purple-700') }}">
+                                <td class="py-3.5 px-3 text-center">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md {{ $isReq ? 'bg-blue-50 text-blue-700' : ($isStd ? 'bg-amber-50 text-amber-700' : 'bg-purple-50 text-purple-700') }}">
                                         {{ $isReq ? 'Wajib' : ($isStd ? 'Opsional' : 'Kustom') }}
                                     </span>
                                 </td>
-                                <td class="py-3.5 px-6 text-center text-xs text-slate-700 font-medium">
+                                <td class="py-3.5 px-3 text-center text-xs text-slate-700 font-medium">
                                     {{ $folder->departmentFolders->count() }} Unit
                                 </td>
-                                <td class="py-3.5 px-6 text-center font-semibold text-slate-900 text-xs">
+                                <td class="py-3.5 px-4 text-center font-semibold text-slate-900 text-xs">
                                     {{ $docSum }} Berkas
                                 </td>
                             </tr>
@@ -655,6 +951,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="proj-master-folders-pagination" class="hidden bg-white border border-slate-200/90 rounded-2xl px-5 py-3 shadow-xs"></div>
         </div>
     </div>
 </div>
@@ -701,8 +998,8 @@
 @endcan
 
 {{-- MODAL: SIDE-BY-SIDE IN-APP DOCUMENT PREVIEW & REVIEW (FEATURE 1) --}}
-<div id="modal-side-by-side-review" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white border border-slate-200 rounded-3xl max-w-6xl w-full h-[90vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in duration-150">
+<div id="modal-side-by-side-review" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-6xl w-full h-[90vh] shadow-2xl flex flex-col overflow-hidden">
         
         {{-- Modal Topbar --}}
         <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between shrink-0">
@@ -769,6 +1066,7 @@
             <div class="w-full lg:w-5/12 xl:w-1/3 h-full bg-slate-50/50 p-5 flex flex-col justify-between overflow-y-auto">
                 <form id="form-side-by-side-review" onsubmit="submitInPlaceReview(event)" method="POST" action="" class="space-y-4">
                     @csrf
+                    <input type="hidden" name="sync_clauses" value="1">
 
                     <div>
                         <div class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Evaluasi Kepatuhan Dokumen</div>
@@ -799,6 +1097,57 @@
                             </span>
                         </label>
                     </div>
+
+                    {{-- ISO Clauses Mapping Selector (Consultant / Org Admin Full Control) --}}
+                    @if($projectClauses->isNotEmpty())
+                        <div class="p-3.5 bg-white border border-slate-200 rounded-2xl space-y-2.5 shadow-2xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                                    Klausul ISO Terkait
+                                </label>
+                                <span id="sb_clause_selected_count" class="text-[11px] font-semibold text-indigo-700">0 dipilih</span>
+                            </div>
+
+                            {{-- Selected Clauses Chips (Quick Remove) --}}
+                            <div id="sb_selected_clauses_chips" class="flex items-center gap-1.5 flex-wrap min-h-[24px]">
+                                <span class="text-[11px] text-slate-400 italic">Belum ada klausul dipilih</span>
+                            </div>
+
+                            {{-- Instant Clause Search --}}
+                            <div class="relative">
+                                <input type="text"
+                                       id="sb_clause_search"
+                                       oninput="filterReviewClauseList(this.value)"
+                                       placeholder="Cari kode atau judul klausul (mis. 9.2)..."
+                                       class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 transition">
+                                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </div>
+
+                            {{-- Compact Scrollable Checkbox List --}}
+                            <div id="sb_clause_checkbox_list" class="max-h-44 overflow-y-auto overscroll-contain border border-slate-200/80 rounded-xl p-1.5 space-y-1 bg-slate-50">
+                                @foreach($projectClauses as $pClause)
+                                    <label class="sb-clause-option flex items-start gap-2 px-2 py-1.5 rounded-lg hover:bg-white cursor-pointer text-xs"
+                                           data-search="{{ strtolower($pClause->clause_code . ' ' . $pClause->title) }}"
+                                           data-clause-id="{{ $pClause->id }}">
+                                        <input type="checkbox"
+                                               name="clause_ids[]"
+                                               value="{{ $pClause->id }}"
+                                               data-clause-code="{{ $pClause->clause_code }}"
+                                               data-clause-title="{{ $pClause->title }}"
+                                               onchange="renderSelectedReviewClauseChips()"
+                                               class="sb-clause-cb mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="min-w-0 flex-1 leading-snug">
+                                            <span class="font-mono font-bold text-indigo-700">{{ $pClause->clause_code }}</span>
+                                            <span class="text-slate-700"> — {{ $pClause->title }}</span>
+                                            <span class="sb-folder-suggest-badge hidden ml-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/70">Saran Folder</span>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
                     {{-- Review Notes Field --}}
                     <div>
@@ -870,6 +1219,75 @@
     </div>
 </div>
 
+{{-- MODAL: VERIFIKASI AKHIR / ATUR STATUS KLAUSUL (CARA 2) --}}
+@if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
+    <div id="modal-clause-assessment" class="hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Verifikasi Akhir Status Klausul</h3>
+                    <p id="ca_clause_subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-clause-assessment').classList.add('hidden')"
+                        class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">✕</button>
+            </div>
+
+            <div id="ca_progress_info" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700"></div>
+
+            <form id="form-clause-assessment" method="POST" action="" class="space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div class="space-y-2">
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer has-checked:border-blue-500 has-checked:bg-blue-50/40 transition">
+                        <input type="radio" name="override_status" value="auto" id="ca_mode_auto" class="mt-0.5 text-blue-600 focus:ring-blue-500">
+                        <div class="text-xs">
+                            <div class="font-bold text-slate-900">Otomatis (Ikuti Target Minimal Dokumen)</div>
+                            <div class="text-slate-500 mt-0.5">Status dihitung otomatis dari jumlah dokumen terverifikasi terhadap target klausul.</div>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50/40 cursor-pointer has-checked:border-emerald-500 has-checked:bg-emerald-50/50 transition">
+                        <input type="radio" name="override_status" value="fulfilled" id="ca_mode_fulfilled" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
+                        <div class="text-xs">
+                            <div class="font-bold text-emerald-950">Tandai Terpenuhi (Verifikasi Manual)</div>
+                            <div class="text-slate-500 mt-0.5">Gunakan jika misalnya 1 file PDF gabungan sudah memuat lengkap seluruh bukti klausul ini.</div>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:bg-amber-50/40 cursor-pointer has-checked:border-amber-500 has-checked:bg-amber-50/50 transition">
+                        <input type="radio" name="override_status" value="partial" id="ca_mode_partial" class="mt-0.5 text-amber-600 focus:ring-amber-500">
+                        <div class="text-xs">
+                            <div class="font-bold text-amber-950">Tahan di Sebagian Terpenuhi (Manual)</div>
+                            <div class="text-slate-500 mt-0.5">Gunakan jika secara jumlah sudah cukup, namun substansi bukti masih perlu tambahan dokumen.</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div>
+                    <label for="ca_notes" class="block text-xs font-semibold uppercase tracking-wide text-slate-700 mb-1.5">
+                        Catatan Audit Konsultan
+                    </label>
+                    <textarea id="ca_notes" name="notes" rows="3"
+                              placeholder="Contoh: 1 berkas PDF RTM sudah memuat daftar hadir, materi, dan notula secara lengkap."
+                              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('modal-clause-assessment').classList.add('hidden')"
+                            class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs cursor-pointer transition">
+                        Simpan Status Klausul
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endif
+
 {{-- TOAST NOTIFICATION --}}
 <div id="toast-notification" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300">
     <div id="toast-box" class="flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold bg-emerald-600 text-white">
@@ -885,6 +1303,10 @@
     let currentDeptId = {{ $defaultDeptId ?? 'null' }};
     let currentAssignmentId = null;
     let currentStatusFilter = 'all';
+    let currentClauseFilter = 'all';
+    let currentClauseMatrixFilter = 'all';
+    let currentMainMode = 'dept';
+    let clauseMatrixNeedsRefresh = false;
 
     // Convert standard Google Drive link into an iframe embed preview URL
     function convertToGoogleDrivePreviewUrl(rawUrl) {
@@ -907,30 +1329,132 @@
         return url;
     }
 
-    // Switch main view mode: Department Review vs Master Folders
+    // Switch main view mode: Department Review vs Clause Matrix vs Master Folders
     function switchMainMode(mode) {
-        const viewDept = document.getElementById('view-department-review');
-        const viewFolders = document.getElementById('view-master-folders');
-        const btnDept = document.getElementById('btn-mode-dept');
-        const btnFolders = document.getElementById('btn-mode-folders');
-
-        if (mode === 'dept') {
-            viewDept.classList.remove('hidden');
-            viewFolders.classList.add('hidden');
-            btnDept.classList.add('bg-white', 'text-blue-600', 'shadow-2xs');
-            btnDept.classList.remove('text-slate-600');
-            btnFolders.classList.remove('bg-white', 'text-blue-600', 'shadow-2xs');
-            btnFolders.classList.add('text-slate-600');
-            localStorage.setItem('bestq_proj_view_mode', 'dept');
-        } else {
-            viewDept.classList.add('hidden');
-            viewFolders.classList.remove('hidden');
-            btnFolders.classList.add('bg-white', 'text-blue-600', 'shadow-2xs');
-            btnFolders.classList.remove('text-slate-600');
-            btnDept.classList.remove('bg-white', 'text-blue-600', 'shadow-2xs');
-            btnDept.classList.add('text-slate-600');
-            localStorage.setItem('bestq_proj_view_mode', 'folders');
+        if (mode === 'clauses' && clauseMatrixNeedsRefresh) {
+            localStorage.setItem('bestq_proj_view_mode', 'clauses');
+            window.location.reload();
+            return;
         }
+
+        const validMode = ['dept', 'clauses', 'folders'].includes(mode) ? mode : 'dept';
+        currentMainMode = validMode;
+
+        const views = {
+            dept: document.getElementById('view-department-review'),
+            clauses: document.getElementById('view-clause-matrix'),
+            folders: document.getElementById('view-master-folders'),
+        };
+        const buttons = {
+            dept: document.getElementById('btn-mode-dept'),
+            clauses: document.getElementById('btn-mode-clauses'),
+            folders: document.getElementById('btn-mode-folders'),
+        };
+
+        Object.keys(views).forEach(key => {
+            const viewEl = views[key];
+            const btnEl = buttons[key];
+            if (key === validMode) {
+                if (viewEl) viewEl.classList.remove('hidden');
+                if (btnEl) {
+                    btnEl.classList.add('bg-white', 'text-blue-600', 'shadow-2xs');
+                    btnEl.classList.remove('text-slate-600');
+                }
+            } else {
+                if (viewEl) viewEl.classList.add('hidden');
+                if (btnEl) {
+                    btnEl.classList.remove('bg-white', 'text-blue-600', 'shadow-2xs');
+                    btnEl.classList.add('text-slate-600');
+                }
+            }
+        });
+
+        localStorage.setItem('bestq_proj_view_mode', validMode);
+    }
+
+    // Filter documents by ISO Clause in Per Unit view
+    function filterDocumentsByClause(clauseId) {
+        currentClauseFilter = clauseId || 'all';
+        document.querySelectorAll('select[id^="clause-filter-"]').forEach(sel => {
+            sel.value = currentClauseFilter;
+        });
+        filterDocumentsByStatus(currentStatusFilter);
+    }
+
+    // Clause Matrix Tab Helpers
+    function toggleClauseMatrixRow(clauseId) {
+        const body = document.getElementById(`cm-body-${clauseId}`);
+        const chevron = document.getElementById(`cm-chevron-${clauseId}`);
+        if (!body) return;
+
+        const isHidden = body.classList.contains('hidden');
+        body.classList.toggle('hidden', !isHidden);
+        if (chevron) {
+            chevron.classList.toggle('rotate-180', isHidden);
+        }
+    }
+
+    function filterClauseMatrix(status) {
+        currentClauseMatrixFilter = status || 'all';
+
+        document.querySelectorAll('.cm-filter-btn').forEach(btn => {
+            const btnFilter = btn.getAttribute('data-cm-filter');
+            if (btnFilter === currentClauseMatrixFilter) {
+                btn.className = 'cm-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-blue-600 text-white shadow-2xs';
+            } else {
+                btn.className = 'cm-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80';
+            }
+        });
+
+        applyClauseMatrixFilters();
+    }
+
+    function applyClauseMatrixFilters() {
+        const q = (document.getElementById('cm-search-input')?.value || '').toLowerCase().trim();
+        const cards = document.querySelectorAll('.cm-clause-card');
+        let visible = 0;
+
+        cards.forEach(card => {
+            const st = card.getAttribute('data-cm-status') || 'gap';
+            const searchHaystack = card.getAttribute('data-cm-search') || '';
+
+            const matchesStatus = currentClauseMatrixFilter === 'all'
+                || (currentClauseMatrixFilter === 'in_review'
+                    ? (st === 'in_review' || st === 'needs_revision')
+                    : st === currentClauseMatrixFilter);
+            const matchesQuery = q === '' || searchHaystack.includes(q);
+
+            if (matchesStatus && matchesQuery) {
+                card.classList.remove('hidden');
+                visible++;
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+
+        const emptyNotice = document.getElementById('cm-empty-filter');
+        if (emptyNotice) {
+            emptyNotice.classList.toggle('hidden', !(cards.length > 0 && visible === 0));
+        }
+
+        window.BestQPaginator?.refresh('proj-clause-matrix', true);
+    }
+
+    function openClauseAssessmentModal(clauseId, clauseCode, clauseTitle, currentOverride, notes, approvedCount, minDocuments) {
+        const form = document.getElementById('form-clause-assessment');
+        if (!form) return;
+
+        form.action = `/projects/{{ $project->id }}/clauses/${clauseId}/assessment`;
+        document.getElementById('ca_clause_subtitle').textContent = `Klausul ${clauseCode} — ${clauseTitle}`;
+        document.getElementById('ca_progress_info').innerHTML = `Progres otomatis saat ini: <strong>${approvedCount} / ${minDocuments}</strong> dokumen terverifikasi tertaut pada klausul <strong>${escapeHtml(clauseCode)}</strong>.`;
+        document.getElementById('ca_notes').value = notes || '';
+
+        const mode = currentOverride === 'fulfilled' ? 'fulfilled' : (currentOverride === 'partial' ? 'partial' : 'auto');
+        document.getElementById('ca_mode_auto').checked = mode === 'auto';
+        document.getElementById('ca_mode_fulfilled').checked = mode === 'fulfilled';
+        document.getElementById('ca_mode_partial').checked = mode === 'partial';
+
+        document.getElementById('modal-clause-assessment').classList.remove('hidden');
     }
 
     // Switch between departments in Master-Detail Split Screen
@@ -1018,7 +1542,13 @@
 
             rows.forEach(row => {
                 const rowStatus = row.getAttribute('data-status');
-                if (status === 'all' || rowStatus === status) {
+                const rowClauseAttr = row.getAttribute('data-clause-ids') || '';
+                const rowClauses = rowClauseAttr === '' ? [] : rowClauseAttr.split(',');
+
+                const matchesStatus = status === 'all' || rowStatus === status;
+                const matchesClause = currentClauseFilter === 'all' || rowClauses.includes(String(currentClauseFilter));
+
+                if (matchesStatus && matchesClause) {
                     row.classList.remove('hidden');
                     visibleInFolder++;
                     totalVisibleInPane++;
@@ -1037,8 +1567,8 @@
                 }
             }
 
-            // Auto-expand folder if status filtered and has matching documents
-            if (status !== 'all' && body) {
+            // Auto-expand folder if status or clause filtered and has matching documents
+            if ((status !== 'all' || currentClauseFilter !== 'all') && body) {
                 if (visibleInFolder > 0) {
                     body.classList.remove('hidden');
                     if (chevron) chevron.classList.add('rotate-180');
@@ -1084,9 +1614,10 @@
 
             const matchesSearch = q === '' || name.includes(q);
             const matchesEmptyRule = !hideEmpty || docCount > 0;
-            const matchesStatus = currentStatusFilter === 'all' || statusMatchCount > 0;
+            const hasDocLevelFilter = currentStatusFilter !== 'all' || currentClauseFilter !== 'all';
+            const matchesDocFilter = !hasDocLevelFilter || statusMatchCount > 0;
 
-            if (matchesSearch && matchesEmptyRule && matchesStatus) {
+            if (matchesSearch && matchesEmptyRule && matchesDocFilter) {
                 card.classList.remove('hidden');
                 visibleFolders++;
             } else {
@@ -1104,7 +1635,11 @@
                 };
                 const statusLabel = statusLabels[currentStatusFilter] || '';
 
-                if (currentStatusFilter !== 'all' && q !== '') {
+                if (currentClauseFilter !== 'all' && currentStatusFilter !== 'all') {
+                    emptyNotice.textContent = `Tidak ada berkas dengan status ${statusLabel} yang tertaut ke klausul terpilih pada unit kerja ini.`;
+                } else if (currentClauseFilter !== 'all') {
+                    emptyNotice.textContent = 'Tidak ada berkas yang tertaut ke klausul terpilih pada unit kerja ini.';
+                } else if (currentStatusFilter !== 'all' && q !== '') {
                     emptyNotice.textContent = `Tidak ada folder yang cocok dengan pencarian "${q}" dan memiliki berkas berstatus ${statusLabel}.`;
                 } else if (currentStatusFilter !== 'all') {
                     emptyNotice.textContent = `Tidak ada berkas dengan status ${statusLabel} pada unit kerja ini.`;
@@ -1120,6 +1655,8 @@
                 emptyNotice.classList.add('hidden');
             }
         }
+
+        window.BestQPaginator?.refresh(`dept-folders-${deptId}`, true);
     }
 
     // Toggle single folder accordion
@@ -1202,10 +1739,12 @@
         });
     }
 
-    // Open Side-by-Side In-App Review Modal (Feature 1)
-    function openSideBySideReviewModal(docId, docName, driveUrl, currentStatus, reviewNotes, deptName, folderName, deptId, assignmentId) {
+    // Open Side-by-Side In-App Review Modal (Feature 1 + ISO Clause Mapping)
+    function openSideBySideReviewModal(docId, docName, driveUrl, currentStatus, reviewNotes, deptName, folderName, deptId, assignmentId, clauseIds = [], defaultClauseIds = []) {
         currentReviewingDocId = docId;
-        currentDeptId = deptId;
+        if (deptId) {
+            currentDeptId = deptId;
+        }
         currentAssignmentId = assignmentId;
 
         const modal = document.getElementById('modal-side-by-side-review');
@@ -1233,7 +1772,73 @@
             document.getElementById('sb_status_revision').checked = false;
         }
 
+        // Sync ISO Clause checkboxes & folder suggestion badges
+        const selectedSet = new Set((clauseIds || []).map(Number));
+        const defaultSet = new Set((defaultClauseIds || []).map(Number));
+        const searchEl = document.getElementById('sb_clause_search');
+        if (searchEl) {
+            searchEl.value = '';
+            filterReviewClauseList('');
+        }
+
+        document.querySelectorAll('.sb-clause-option').forEach(opt => {
+            const cId = Number(opt.getAttribute('data-clause-id'));
+            const cb = opt.querySelector('.sb-clause-cb');
+            const suggestBadge = opt.querySelector('.sb-folder-suggest-badge');
+            if (cb) {
+                cb.checked = selectedSet.has(cId);
+            }
+            if (suggestBadge) {
+                suggestBadge.classList.toggle('hidden', !defaultSet.has(cId));
+            }
+        });
+        renderSelectedReviewClauseChips();
+
         modal.classList.remove('hidden');
+    }
+
+    function filterReviewClauseList(query) {
+        const q = (query || '').toLowerCase().trim();
+        document.querySelectorAll('.sb-clause-option').forEach(opt => {
+            const hay = opt.getAttribute('data-search') || '';
+            opt.classList.toggle('hidden', q !== '' && !hay.includes(q));
+        });
+    }
+
+    function renderSelectedReviewClauseChips() {
+        const container = document.getElementById('sb_selected_clauses_chips');
+        const counter = document.getElementById('sb_clause_selected_count');
+        if (!container) return;
+
+        const checked = Array.from(document.querySelectorAll('.sb-clause-cb:checked'));
+        if (counter) {
+            counter.textContent = `${checked.length} dipilih`;
+        }
+
+        if (checked.length === 0) {
+            container.innerHTML = '<span class="text-[11px] text-slate-400 italic">Belum ada klausul dipilih</span>';
+            return;
+        }
+
+        container.innerHTML = checked.map(cb => {
+            const id = Number(cb.value);
+            const code = escapeHtml(cb.getAttribute('data-clause-code') || '');
+            const title = escapeHtml(cb.getAttribute('data-clause-title') || '');
+            return `
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200/80" title="${code} - ${title}">
+                    <span>${code}</span>
+                    <button type="button" onclick="uncheckReviewClause(${id})" class="text-indigo-400 hover:text-indigo-800 cursor-pointer leading-none ml-0.5" aria-label="Hapus klausul ${code}">&times;</button>
+                </span>
+            `;
+        }).join('');
+    }
+
+    function uncheckReviewClause(clauseId) {
+        const cb = document.querySelector(`.sb-clause-cb[value="${clauseId}"]`);
+        if (cb) {
+            cb.checked = false;
+            renderSelectedReviewClauseChips();
+        }
     }
 
     function closeSideBySideReviewModal() {
@@ -1277,8 +1882,13 @@
                 closeSideBySideReviewModal();
                 showToast(data.message || 'Keputusan review berhasil disimpan.', 'success');
 
-                // Update row status badge in real time & data attribute!
-                updateDocBadgeInPlace(currentReviewingDocId, data.status, data.reviewer_name, data.reviewed_at, data.review_notes);
+                // Update row status badge & clauses in real time!
+                updateDocBadgeInPlace(currentReviewingDocId, data.status, data.reviewer_name, data.reviewed_at, data.review_notes, data.clauses || null);
+
+                clauseMatrixNeedsRefresh = true;
+                if (currentMainMode === 'clauses') {
+                    setTimeout(() => window.location.reload(), 350);
+                }
 
             } else {
                 const errData = await response.json().catch(() => null);
@@ -1297,6 +1907,19 @@
 
     // Open Side-by-Side Review Modal using live data-* attributes on the button
     function openSideBySideReviewFromButton(btn) {
+        let clauseIds = [];
+        let defaultClauseIds = [];
+        try {
+            clauseIds = JSON.parse(btn.getAttribute('data-clause-ids') || '[]');
+        } catch (e) {
+            clauseIds = [];
+        }
+        try {
+            defaultClauseIds = JSON.parse(btn.getAttribute('data-default-clause-ids') || '[]');
+        } catch (e) {
+            defaultClauseIds = [];
+        }
+
         openSideBySideReviewModal(
             parseInt(btn.getAttribute('data-doc-id'), 10),
             btn.getAttribute('data-doc-name') || '',
@@ -1306,15 +1929,20 @@
             btn.getAttribute('data-dept-name') || '',
             btn.getAttribute('data-folder-name') || '',
             parseInt(btn.getAttribute('data-dept-id'), 10),
-            parseInt(btn.getAttribute('data-assignment-id'), 10)
+            parseInt(btn.getAttribute('data-assignment-id'), 10),
+            clauseIds,
+            defaultClauseIds
         );
     }
 
-    // Real-Time In-Place DOM Badge & All Counters Update
-    function updateDocBadgeInPlace(docId, newStatus, reviewerName, reviewedAt, notes) {
+    // Real-Time In-Place DOM Badge, Clause Tags & All Counters Update
+    function updateDocBadgeInPlace(docId, newStatus, reviewerName, reviewedAt, notes, clauses = null) {
         const row = document.getElementById(`doc-row-${docId}`);
         if (row) {
             row.setAttribute('data-status', newStatus);
+            if (Array.isArray(clauses)) {
+                row.setAttribute('data-clause-ids', clauses.map(c => c.id).join(','));
+            }
         }
 
         const reviewBtn = document.getElementById(`btn-review-doc-${docId}`);
@@ -1323,9 +1951,30 @@
         if (reviewBtn) {
             reviewBtn.setAttribute('data-doc-status', newStatus);
             reviewBtn.setAttribute('data-review-notes', notes || '');
+            if (Array.isArray(clauses)) {
+                reviewBtn.setAttribute('data-clause-ids', JSON.stringify(clauses.map(c => c.id)));
+            }
         }
         if (reviewLabel) {
             reviewLabel.textContent = newStatus === 'approved' ? 'Ubah Review' : 'Preview & Review';
+        }
+
+        const clausesContainer = document.getElementById(`doc-clauses-container-${docId}`);
+        if (clausesContainer && Array.isArray(clauses)) {
+            if (clauses.length === 0) {
+                clausesContainer.innerHTML = `
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-400 border border-slate-200/70">
+                        Belum dipetakan
+                    </span>
+                `;
+            } else {
+                clausesContainer.innerHTML = clauses.map(c => `
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70"
+                          title="Klausul ${escapeHtml(c.clause_code)}: ${escapeHtml(c.title)}">
+                        ${escapeHtml(c.clause_code)}
+                    </span>
+                `).join('');
+            }
         }
 
         const container = document.getElementById(`status-badge-container-${docId}`);
@@ -1544,6 +2193,39 @@
         // Restore sub folder view
         const savedSubView = localStorage.getItem('bestq_show_folder_view') || 'grid';
         setShowFolderView(savedSubView);
+
+        // Register pagination for per-department folder lists, clause matrix, and master folders
+        document.querySelectorAll('.dept-pane').forEach(pane => {
+            const deptId = pane.getAttribute('data-dept-id');
+            if (!deptId) return;
+            window.BestQPaginator?.register({
+                id: `dept-folders-${deptId}`,
+                itemSelector: `#folders-container-${deptId} .folder-card`,
+                barId: `dept-folders-pagination-${deptId}`,
+                perPage: 10,
+                perPageOptions: [5, 10, 25],
+                itemLabel: 'folder',
+            });
+        });
+
+        window.BestQPaginator?.register({
+            id: 'proj-clause-matrix',
+            itemSelector: '.cm-clause-card',
+            barId: 'cm-pagination',
+            perPage: 10,
+            perPageOptions: [10, 25, 50],
+            itemLabel: 'klausul',
+        });
+
+        window.BestQPaginator?.register({
+            id: 'proj-master-folders',
+            itemSelector: '.proj-master-folder-card',
+            secondaryItemSelector: '.proj-master-folder-row',
+            barId: 'proj-master-folders-pagination',
+            perPage: 12,
+            perPageOptions: [8, 12, 24, 48],
+            itemLabel: 'folder',
+        });
     });
 </script>
 @endsection

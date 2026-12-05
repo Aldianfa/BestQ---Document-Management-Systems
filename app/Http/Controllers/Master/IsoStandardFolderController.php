@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Master;
 use App\Contract\Repositories\IsoStandardFolderRepositoryContract;
 use App\Contract\Repositories\IsoStandardRepositoryContract;
 use App\Http\Controllers\Controller;
+use App\Models\IsoStandardClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -34,15 +35,25 @@ class IsoStandardFolderController extends Controller
             'description' => ['nullable', 'string'],
             'is_required' => ['boolean'],
             'sort_order' => ['nullable', 'integer'],
+            'clause_ids' => ['nullable', 'array'],
+            'clause_ids.*' => ['integer'],
         ]);
 
-        $this->folderTemplateRepository->create([
+        $template = $this->folderTemplateRepository->create([
             'iso_standard_id' => $isoStandardId,
             'folder_name' => trim($validated['folder_name']),
             'description' => isset($validated['description']) ? trim($validated['description']) : null,
             'is_required' => $request->boolean('is_required'),
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
         ]);
+
+        $validClauseIds = IsoStandardClause::query()
+            ->where('iso_standard_id', $isoStandardId)
+            ->whereIn('id', $validated['clause_ids'] ?? [])
+            ->pluck('id')
+            ->all();
+
+        $template->clauses()->sync($validClauseIds);
 
         return back()->with('status', "Template folder '{$validated['folder_name']}' berhasil ditambahkan ke standar.");
     }
@@ -62,6 +73,8 @@ class IsoStandardFolderController extends Controller
             'description' => ['nullable', 'string'],
             'is_required' => ['boolean'],
             'sort_order' => ['nullable', 'integer'],
+            'clause_ids' => ['nullable', 'array'],
+            'clause_ids.*' => ['integer'],
         ]);
 
         $this->folderTemplateRepository->update($id, [
@@ -70,6 +83,14 @@ class IsoStandardFolderController extends Controller
             'is_required' => $request->boolean('is_required'),
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
         ]);
+
+        $validClauseIds = IsoStandardClause::query()
+            ->where('iso_standard_id', $template->iso_standard_id)
+            ->whereIn('id', $validated['clause_ids'] ?? [])
+            ->pluck('id')
+            ->all();
+
+        $template->clauses()->sync($validClauseIds);
 
         return back()->with('status', 'Template folder berhasil diperbarui.');
     }

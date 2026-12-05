@@ -105,7 +105,7 @@
     </div>
 
     {{-- Users Table Card --}}
-    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden" x-data="{ searchQuery: '', roleFilter: 'all' }">
+    <div class="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
                 <h2 class="text-base font-bold text-slate-900 tracking-tight">Daftar Akun Pengguna</h2>
@@ -123,7 +123,8 @@
                         </svg>
                     </div>
                     <input type="text" 
-                           x-model="searchQuery"
+                           id="master-users-search"
+                           oninput="applyMasterUsersFilter()"
                            placeholder="Cari nama atau email..."
                            class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
                 </div>
@@ -131,107 +132,99 @@
                 {{-- Role Filter Pills --}}
                 <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
                     <button type="button" 
-                            @click="roleFilter = 'all'"
-                            :class="roleFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            data-role-filter="all"
+                            onclick="setMasterUsersRoleFilter('all')"
+                            class="master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-2xs">
                         Semua
                     </button>
                     <button type="button" 
-                            @click="roleFilter = 'consultant_admin'"
-                            :class="roleFilter === 'consultant_admin' ? 'bg-white text-amber-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            data-role-filter="consultant_admin"
+                            onclick="setMasterUsersRoleFilter('consultant_admin')"
+                            class="master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
                         Consultant
                     </button>
                     <button type="button" 
-                            @click="roleFilter = 'organization_admin'"
-                            :class="roleFilter === 'organization_admin' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            data-role-filter="organization_admin"
+                            onclick="setMasterUsersRoleFilter('organization_admin')"
+                            class="master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
                         Org Admin
                     </button>
                     <button type="button" 
-                            @click="roleFilter = 'department_pic'"
-                            :class="roleFilter === 'department_pic' ? 'bg-white text-emerald-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            data-role-filter="department_pic"
+                            onclick="setMasterUsersRoleFilter('department_pic')"
+                            class="master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
                         Dept PIC
                     </button>
                 </div>
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        <th class="py-3.5 px-6 w-14 text-center">No</th>
-                        <th class="py-3.5 px-6">Nama Pengguna</th>
-                        <th class="py-3.5 px-6">Email Akun</th>
-                        <th class="py-3.5 px-6 w-48 text-center">Peran (Role)</th>
-                        <th class="py-3.5 px-6">Institusi & Unit</th>
-                        <th class="py-3.5 px-6 w-44 text-center">Aksi</th>
+                        <th class="py-3 px-4">Pengguna &amp; Email</th>
+                        <th class="py-3 px-3 w-40 text-center">Peran</th>
+                        <th class="py-3 px-4 w-56">Institusi &amp; Unit</th>
+                        <th class="py-3 px-4 w-36 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($users as $idx => $user)
-                        <tr class="hover:bg-blue-50/30 transition-colors"
-                            x-show="(roleFilter === 'all' || roleFilter === '{{ $user->role->value }}') && 
-                                    (searchQuery === '' || '{{ strtolower(addslashes($user->name . ' ' . $user->email . ' ' . ($user->organization?->name ?? ''))) }}'.includes(searchQuery.toLowerCase()))">
-                            <td class="py-4 px-6 text-center font-medium text-slate-400 text-xs">
-                                {{ $idx + 1 }}
-                            </td>
-                            <td class="py-4 px-6">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-9 h-9 rounded-2xl bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-100">
+                        <tr class="master-user-row hover:bg-blue-50/30 transition-colors"
+                            data-role="{{ $user->role->value }}"
+                            data-search="{{ strtolower($user->name . ' ' . $user->email . ' ' . ($user->organization?->name ?? '') . ' ' . ($user->department?->name ?? '')) }}">
+                            <td class="py-3.5 px-4 align-top">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
                                         {{ strtoupper(substr($user->name, 0, 2)) }}
                                     </div>
-                                    <div class="font-bold text-slate-900">
-                                        {{ $user->name }}
+                                    <div class="min-w-0 flex-1">
+                                        <div class="font-bold text-slate-900 text-xs sm:text-sm break-words leading-snug">
+                                            {{ $user->name }}
+                                        </div>
+                                        <div class="text-xs text-slate-500 font-mono truncate mt-0.5" title="{{ $user->email }}">
+                                            {{ $user->email }}
+                                        </div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-4 px-6 text-xs text-slate-600 font-mono">
-                                {{ $user->email }}
-                            </td>
-                            <td class="py-4 px-6 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3 text-center align-top whitespace-nowrap">
                                 @if($user->isConsultantAdmin())
-                                    <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200/70 font-semibold px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200/70 font-semibold px-2 py-0.5 rounded-md text-xs whitespace-nowrap">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                         <span>Consultant Admin</span>
                                     </span>
                                 @elseif($user->isOrganizationAdmin())
-                                    <span class="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200/70 font-semibold px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200/70 font-semibold px-2 py-0.5 rounded-md text-xs whitespace-nowrap">
                                         <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                                         <span>Organization Admin</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200/70 font-semibold px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200/70 font-semibold px-2 py-0.5 rounded-md text-xs whitespace-nowrap">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         <span>Department PIC</span>
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-4 px-6 text-xs">
+                            <td class="py-3.5 px-4 text-xs align-top">
                                 @if($user->organization)
-                                    <div class="font-bold text-slate-800">{{ $user->organization->name }}</div>
+                                    <div class="font-bold text-slate-800 break-words leading-snug">{{ $user->organization->name }}</div>
                                 @else
-                                    <span class="text-slate-400 italic">Konsultan Independen (Lintas Institusi)</span>
+                                    <span class="text-slate-400 italic">Konsultan (Lintas Institusi)</span>
                                 @endif
 
                                 @if($user->department)
-                                    <div class="text-slate-500 mt-0.5 flex items-center gap-1">
-                                        <span>Unit:</span>
-                                        <span class="font-medium text-slate-700">{{ $user->department->name }}</span>
-                                        <span class="text-slate-400 font-mono">({{ $user->department->code }})</span>
+                                    <div class="text-slate-500 mt-0.5 truncate" title="{{ $user->department->name }} ({{ $user->department->code }})">
+                                        {{ $user->department->name }} <span class="font-mono text-slate-400">({{ $user->department->code }})</span>
                                     </div>
                                 @endif
                             </td>
-                            <td class="py-4 px-6 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                            <td class="py-3.5 px-4 text-right align-top">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     <button type="button" 
                                             onclick="openEditUserModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email) }}', '{{ $user->role->value }}', '{{ $user->organization_id }}', '{{ $user->department_id }}')"
-                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-2xs transition">
-                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
+                                            class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shadow-2xs transition">
                                         <span>Edit</span>
                                     </button>
 
@@ -240,10 +233,7 @@
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" 
-                                                    class="inline-flex items-center gap-1 bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-2xs transition">
-                                                <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
+                                                    class="inline-flex items-center gap-1 bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shadow-2xs transition">
                                                 <span>Hapus</span>
                                             </button>
                                         </form>
@@ -253,17 +243,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 px-6 text-center text-slate-400 text-sm">
-                                <svg class="w-12 h-12 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                                </svg>
+                            <td colspan="4" class="py-12 px-6 text-center text-slate-400 text-sm">
                                 <span class="font-semibold text-slate-600">Belum ada akun pengguna yang terdaftar.</span>
+                            </td>
+                        </tr>
+                        <tr id="master-users-empty-filter" class="hidden">
+                            <td colspan="4" class="py-10 px-6 text-center text-slate-400 text-xs">
+                                Tidak ada pengguna yang cocok dengan pencarian atau filter peran.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        <div id="master-users-pagination" class="hidden px-6 py-3.5 border-t border-slate-100 bg-slate-50/40"></div>
     </div>
 </div>
 
@@ -543,5 +536,49 @@
         
         document.getElementById('modal-edit-user').classList.remove('hidden');
     }
+
+    let currentMasterUserRole = 'all';
+
+    function setMasterUsersRoleFilter(role) {
+        currentMasterUserRole = role;
+        document.querySelectorAll('.master-user-role-btn').forEach(btn => {
+            const active = btn.getAttribute('data-role-filter') === role;
+            btn.className = active
+                ? 'master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-2xs'
+                : 'master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900';
+        });
+        applyMasterUsersFilter();
+    }
+
+    function applyMasterUsersFilter() {
+        const q = (document.getElementById('master-users-search')?.value || '').toLowerCase().trim();
+        const rows = document.querySelectorAll('.master-user-row');
+        let matched = 0;
+
+        rows.forEach(row => {
+            const role = row.getAttribute('data-role') || '';
+            const hay = row.getAttribute('data-search') || '';
+            const ok = (currentMasterUserRole === 'all' || role === currentMasterUserRole) && (q === '' || hay.includes(q));
+            row.classList.toggle('hidden', !ok);
+            if (ok) matched++;
+        });
+
+        const emptyRow = document.getElementById('master-users-empty-filter');
+        if (emptyRow) {
+            emptyRow.classList.toggle('hidden', !(rows.length > 0 && matched === 0));
+        }
+
+        window.BestQPaginator?.refresh('master-users', true);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'master-users',
+            itemSelector: '.master-user-row',
+            barId: 'master-users-pagination',
+            perPage: 10,
+            itemLabel: 'pengguna',
+        });
+    });
 </script>
 @endsection

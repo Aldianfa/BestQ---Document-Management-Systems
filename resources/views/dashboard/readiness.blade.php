@@ -112,15 +112,15 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+        <div>
+            <table class="w-full table-fixed text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-semibold">
-                        <th class="py-3 px-5">Unit Kerja</th>
-                        <th class="py-3 px-5 w-56">Kelengkapan Folder Wajib</th>
-                        <th class="py-3 px-5 text-center w-48">Status Dokumen</th>
-                        <th class="py-3 px-5 text-center w-32">Kesiapan</th>
-                        <th class="py-3 px-5 text-center w-48">Aksi</th>
+                        <th class="py-3 px-4">Unit Kerja</th>
+                        <th class="py-3 px-3 w-44">Kelengkapan Wajib</th>
+                        <th class="py-3 px-3 text-center w-40">Dokumen</th>
+                        <th class="py-3 px-2 text-center w-28">Status</th>
+                        <th class="py-3 px-4 text-right w-44">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -133,16 +133,16 @@
                     <tr class="readiness-row hover:bg-slate-50/70 transition-colors"
                         data-status="{{ $row['readiness_status'] }}"
                         data-search="{{ strtolower($dept->name . ' ' . $dept->code) }}">
-                        <td class="py-3.5 px-5">
-                            <div class="font-bold text-slate-900 text-xs">{{ $dept->name }}</div>
-                            <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <td class="py-3 px-4 align-top">
+                            <div class="font-bold text-slate-900 text-xs break-words leading-snug">{{ $dept->name }}</div>
+                            <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
                                 <span class="font-mono text-slate-500 font-semibold">{{ $dept->code }}</span>
                                 <span>•</span>
-                                <span>{{ $row['filled_folders'] }}/{{ $row['total_folders'] }} total folder terisi</span>
+                                <span>{{ $row['filled_folders'] }}/{{ $row['total_folders'] }} folder</span>
                             </div>
                         </td>
 
-                        <td class="py-3.5 px-5">
+                        <td class="py-3 px-3 align-top">
                             <div class="flex items-center justify-between text-[11px] mb-1">
                                 <span class="font-semibold text-slate-700">
                                     {{ $row['required_total'] > 0 ? "{$row['required_filled']}/{$row['required_total']} Wajib" : "{$row['filled_folders']}/{$row['total_folders']} Folder" }}
@@ -154,23 +154,23 @@
                             </div>
                         </td>
 
-                        <td class="py-3.5 px-5 text-center">
+                        <td class="py-3 px-3 text-center align-top">
                             @if($row['total_docs'] === 0)
                             <span class="text-slate-400">Belum ada berkas</span>
                             @else
-                            <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
+                            <div class="inline-flex items-center gap-1 flex-wrap justify-center">
                                 @if($row['pending_docs'] > 0)
-                                <span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/80 font-semibold text-[11px]">
+                                <span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/80 font-semibold text-[10px]">
                                     {{ $row['pending_docs'] }} Menunggu
                                 </span>
                                 @endif
                                 @if($row['revision_docs'] > 0)
-                                <span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold text-[11px]">
+                                <span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold text-[10px]">
                                     {{ $row['revision_docs'] }} Revisi
                                 </span>
                                 @endif
                                 @if($row['approved_docs'] > 0)
-                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold text-[11px]">
+                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold text-[10px]">
                                     {{ $row['approved_docs'] }} Disetujui
                                 </span>
                                 @endif
@@ -178,7 +178,7 @@
                             @endif
                         </td>
 
-                        <td class="py-3.5 px-5 text-center whitespace-nowrap">
+                        <td class="py-3 px-2 text-center align-top whitespace-nowrap">
                             @if($row['readiness_status'] === 'ready')
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -202,26 +202,20 @@
                             @endif
                         </td>
 
-                        <td class="py-3.5 px-5 text-center whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1.5">
+                        <td class="py-3 px-4 text-right align-top whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5">
                                 @if($row['readiness_status'] !== 'ready')
                                 <button type="button"
                                     onclick="openRemindDeptModal('{{ route('readiness.remind', [$selectedProject->id, $dept->id]) }}', '{{ addslashes($dept->name) }}', '{{ addslashes($dept->code) }}')"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-semibold transition cursor-pointer shadow-2xs"
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-semibold transition cursor-pointer shadow-2xs"
                                     title="Kirim pengingat via Email & Notifikasi ke PIC unit ini">
-                                    <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                                    </svg>
                                     <span>Ingatkan</span>
                                 </button>
                                 @endif
 
                                 <a href="{{ route('projects.show', $selectedProject->id) }}#dept-{{ $dept->id }}"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 hover:border-blue-300 font-semibold transition shadow-2xs">
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 hover:border-blue-300 font-semibold transition shadow-2xs">
                                     <span>Periksa</span>
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                    </svg>
                                 </a>
                             </div>
                         </td>
@@ -240,6 +234,7 @@
                 Tidak ada unit kerja yang sesuai dengan filter.
             </div>
         </div>
+        <div id="readiness-pagination" class="hidden px-5 py-3.5 border-t border-slate-100 bg-slate-50/40"></div>
     </div>
     @endif
 </div>
@@ -341,6 +336,18 @@
                 emptyNotice.classList.add('hidden');
             }
         }
+
+        window.BestQPaginator?.refresh('readiness-table', true);
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.BestQPaginator?.register({
+            id: 'readiness-table',
+            itemSelector: '.readiness-row',
+            barId: 'readiness-pagination',
+            perPage: 10,
+            itemLabel: 'unit kerja',
+        });
+    });
 </script>
 @endsection

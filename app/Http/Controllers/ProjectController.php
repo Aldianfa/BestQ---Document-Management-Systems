@@ -7,13 +7,16 @@ use App\Contract\Repositories\IsoStandardRepositoryContract;
 use App\Contract\Repositories\OrganizationRepositoryContract;
 use App\Contract\Services\GoogleDriveServiceContract;
 use App\Models\IsoProject;
+use App\Services\ClauseComplianceService;
 use App\Services\CreateIsoProjectService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProjectController extends Controller
 {
@@ -26,6 +29,7 @@ class ProjectController extends Controller
         protected IsoStandardRepositoryContract $isoStandardRepository,
         protected CreateIsoProjectService $createProjectService,
         protected GoogleDriveServiceContract $googleDriveService,
+        protected ClauseComplianceService $clauseComplianceService,
     ) {
     }
 
@@ -98,7 +102,89 @@ class ProjectController extends Controller
         Gate::authorize('view', $project);
 
         $isGoogleDriveConfigured = $this->googleDriveService->isConfigured();
+        $clauseMatrix = $this->clauseComplianceService->buildForProject($project);
+        $projectClauses = $project->isoStandard?->clauses ?? collect();
 
-        return view('projects.show', compact('project', 'isGoogleDriveConfigured'));
+        return view('projects.show', compact(
+            'project',
+            'isGoogleDriveConfigured',
+            'clauseMatrix',
+            'projectClauses',
+        ));
+    }
+
+    /**
+     * Export the project's Clause Compliance Matrix as a UTF-8 BOM CSV file.
+     */
+    public function exportClauseMatrix(int $id): StreamedResponse
+    {
+        $project = $this->isoProjectRepository->findWithFoldersAndAssignments($id);
+        if (! $project) {
+            abort(404, 'Proyek tidak ditemukan.');
+        }
+
+        Gate::authorize('view', $project);
+
+        $matrix = $this->clauseComplianceService->buildForProject($project);
+        $slug = Str::slug($project->project_name ?: 'proyek-iso');
+        $filename = "matriks-klausul-{$slug}-" . now()->format('Ymd') . '.csv';
+
+        return response()->streamDownload(function () use ($project, $matrix): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+
+            // UTF-8 BOM for clean Excel opening on Windows
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'Proyek',
+                'Standar ISO',
+                'Kode Klausul',
+                'Judul Klausul',
+                'Sifat',
+                'Target Min. Dokumen',
+                'Dokumen Terverifikasi',
+                'Menunggu Review',
+                'Perlu Revisi',
+                'Status Akhir',
+                'Mode Penilaian',
+                'Catatan Konsultan',
+                'Daftar Dokumen Bukti',
+            ]);
+
+            foreach ($matrix['rows'] as $row) {
+                $clause = $row['clause'];
+                $evidenceSummary = collect($row['documents'])
+                    ->map(fn (array $item) => sprintf(
+                        '%s (%s - %s)',
+                        $item['document']->document_name,
+                        $item['department_code'],
+                        $item['document']->status->label()
+                    ))
+                    ->implode('; ');
+
+                fputcsv($out, [
+                    $project->project_name,
+                    $project->isoStandard?->name ?? '-',
+                    $clause->clause_code,
+                    $clause->title,
+                    $clause->is_mandatory ? 'Wajib' : 'Opsional',
+                    $row['min_documents'],
+                    $row['approved_count'],
+                    $row['pending_count'],
+                    $row['revision_count'],
+                    $row['status_label'],
+                    $row['is_manual_override'] ? 'Verifikasi Manual' : 'Otomatis',
+                    $row['assessment_notes'] ?? '-',
+                    $evidenceSummary !== '' ? $evidenceSummary : '-',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }

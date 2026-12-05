@@ -64,6 +64,16 @@ class IsoStandard extends Model
     }
 
     /**
+     * Clauses defined under this ISO standard.
+     */
+    public function clauses(): HasMany
+    {
+        return $this->hasMany(IsoStandardClause::class)
+            ->orderBy('sort_order')
+            ->orderBy('clause_code');
+    }
+
+    /**
      * ISO projects implementing this standard.
      */
     public function projects(): HasMany

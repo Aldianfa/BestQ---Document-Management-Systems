@@ -69,13 +69,15 @@ class IsoProjectRepository implements IsoProjectRepositoryContract
         return IsoProject::query()
             ->with([
                 'organization.activeDepartments',
-                'isoStandard',
+                'isoStandard.clauses',
+                'clauseAssessments.assessor',
                 'googleDriveConnection.connectedBy',
                 'folders' => fn ($query) => $query->orderBy('sort_order')->orderBy('folder_name'),
-                'folders.isoStandardFolder',
+                'folders.isoStandardFolder.clauses',
                 'folders.departmentFolders.department',
                 'folders.departmentFolders.documents.reviewer',
                 'folders.departmentFolders.documents.creator',
+                'folders.departmentFolders.documents.clauses',
             ])
             ->find($id);
     }
