@@ -30,8 +30,13 @@
             @yield('content')
         </main>
 
-        <footer class="max-w-7xl w-full mx-auto text-xs text-slate-400 text-center py-2">
-            &copy; {{ date('Y') }} BestQ Document Management System. Berkas tersimpan mandiri di Google Drive.
+        <footer class="max-w-7xl w-full mx-auto text-xs text-slate-400 text-center py-2 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+            <span>&copy; {{ date('Y') }} BestQ Document Management System. Berkas tersimpan mandiri di Google Drive.</span>
+            <span class="hidden sm:inline text-slate-300">•</span>
+            <div class="flex items-center gap-3">
+                <a href="{{ route('legal.privacy') }}" class="hover:text-slate-600 transition">Privacy Policy</a>
+                <a href="{{ route('legal.terms') }}" class="hover:text-slate-600 transition">Terms of Service</a>
+            </div>
         </footer>
     </div>
 @else
