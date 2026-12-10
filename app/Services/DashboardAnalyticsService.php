@@ -357,8 +357,11 @@ class DashboardAnalyticsService
                 ->whereHas('departmentFolder.projectFolder', fn ($q) => $q->whereIn('iso_project_id', $scopedProjectIds))
                 ->with([
                     'creator',
+                    'clauses',
                     'departmentFolder.department',
+                    'departmentFolder.projectFolder.isoStandardFolder.clauses',
                     'departmentFolder.projectFolder.isoProject.organization',
+                    'departmentFolder.projectFolder.isoProject.isoStandard.clauses',
                 ])
                 ->get();
 
@@ -367,6 +370,14 @@ class DashboardAnalyticsService
                 $projFolder = $assignment?->projectFolder;
                 $project = $projFolder?->isoProject;
                 $dept = $assignment?->department;
+                $standardClauses = $project?->isoStandard?->clauses
+                    ?->map(fn ($clause) => [
+                        'id' => $clause->id,
+                        'clause_code' => $clause->clause_code,
+                        'title' => $clause->title,
+                    ])
+                    ->values()
+                    ->all() ?? [];
 
                 return [
                     'document' => $doc,
@@ -378,6 +389,9 @@ class DashboardAnalyticsService
                     'project_id' => $project?->id,
                     'project_name' => $project?->project_name ?? '-',
                     'organization_code' => $project?->organization?->code ?? '-',
+                    'clause_ids' => $doc->clauses->pluck('id')->values()->all(),
+                    'default_clause_ids' => $projFolder?->isoStandardFolder?->clauses?->pluck('id')->values()->all() ?? [],
+                    'standard_clauses' => $standardClauses,
                 ];
             })
                 ->sortBy([
