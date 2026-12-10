@@ -278,4 +278,26 @@ class NotificationsWorkflowTest extends TestCase
 
         $this->assertSame(0, $this->picBaak->fresh()->unreadNotifications()->count());
     }
+
+    public function test_email_notifications_use_bestq_logo_instead_of_laravel_logo(): void
+    {
+        $doc = IsoProjectFolderDocument::create([
+            'iso_project_department_folder_id' => $this->baakAssignment->id,
+            'document_name' => 'Panduan Mutu 2026',
+            'drive_url' => 'https://drive.google.com/file/d/FILE_BRAND_1/view',
+            'status' => DocumentReviewStatus::NeedsRevision,
+            'review_notes' => 'Perlu tanda tangan pengesahan.',
+            'created_by' => $this->picBaak->id,
+            'reviewed_by' => $this->consultantAdmin->id,
+            'reviewed_at' => now(),
+        ]);
+
+        $notification = new DocumentReviewedNotification($doc, $this->consultantAdmin);
+        $mailMessage = $notification->toMail($this->picBaak);
+        $renderedHtml = (string) $mailMessage->render();
+
+        $this->assertStringContainsString('images/bestq-logo.png', $renderedHtml);
+        $this->assertStringContainsString('BestQ ISO DMS', $renderedHtml);
+        $this->assertStringNotContainsString('laravel.com/img/notification-logo', $renderedHtml);
+    }
 }
