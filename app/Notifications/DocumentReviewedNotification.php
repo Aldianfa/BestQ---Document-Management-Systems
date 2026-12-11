@@ -6,12 +6,18 @@ use App\Enums\DocumentReviewStatus;
 use App\Models\IsoProjectFolderDocument;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class DocumentReviewedNotification extends Notification
+class DocumentReviewedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    /**
+     * The number of times the queued notification may be attempted.
+     */
+    public int $tries = 3;
 
     /**
      * Create a new notification instance.
@@ -20,6 +26,7 @@ class DocumentReviewedNotification extends Notification
         public IsoProjectFolderDocument $document,
         public User $reviewer,
     ) {
+        $this->afterCommit();
     }
 
     /**

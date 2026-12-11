@@ -6,12 +6,18 @@ use App\Models\Department;
 use App\Models\IsoProject;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class DepartmentReadinessReminderNotification extends Notification
+class DepartmentReadinessReminderNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    /**
+     * The number of times the queued notification may be attempted.
+     */
+    public int $tries = 3;
 
     /**
      * Create a new notification instance.
@@ -26,6 +32,7 @@ class DepartmentReadinessReminderNotification extends Notification
         public int $revisionDocsCount = 0,
         public ?string $customNote = null,
     ) {
+        $this->afterCommit();
     }
 
     /**

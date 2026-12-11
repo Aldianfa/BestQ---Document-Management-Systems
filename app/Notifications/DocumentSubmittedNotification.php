@@ -5,12 +5,18 @@ namespace App\Notifications;
 use App\Models\IsoProjectFolderDocument;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class DocumentSubmittedNotification extends Notification
+class DocumentSubmittedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    /**
+     * The number of times the queued notification may be attempted.
+     */
+    public int $tries = 3;
 
     /**
      * Create a new notification instance.
@@ -21,6 +27,7 @@ class DocumentSubmittedNotification extends Notification
         public bool $isResubmission = false,
         public ?string $resubmitNotes = null,
     ) {
+        $this->afterCommit();
     }
 
     /**
