@@ -6,6 +6,7 @@ use App\Enums\ProjectStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -95,6 +96,48 @@ class IsoProject extends Model
     public function googleDriveConnection(): HasOne
     {
         return $this->hasOne(ProjectGoogleDriveConnection::class, 'iso_project_id');
+    }
+
+    /**
+     * Consultants assigned to handle this ISO project.
+     */
+    public function consultants(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'iso_project_consultants', 'iso_project_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Client users (Organization Admin / Department PIC) explicitly assigned to this project.
+     */
+    public function assignedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'iso_project_users', 'iso_project_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Determine whether the given user is assigned as a consultant on this project.
+     */
+    public function hasAssignedConsultant(User $user): bool
+    {
+        if ($this->relationLoaded('consultants')) {
+            return $this->consultants->contains('id', $user->id);
+        }
+
+        return $this->consultants()->where('users.id', $user->id)->exists();
+    }
+
+    /**
+     * Determine whether the given client user is explicitly assigned to this project.
+     */
+    public function hasAssignedClientUser(User $user): bool
+    {
+        if ($this->relationLoaded('assignedUsers')) {
+            return $this->assignedUsers->contains('id', $user->id);
+        }
+
+        return $this->assignedUsers()->where('users.id', $user->id)->exists();
     }
 
     /**

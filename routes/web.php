@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::put('/projects/{project}/members', [ProjectController::class, 'syncMembers'])->name('projects.members.sync');
     Route::get('/projects/{project}/clauses/export', [ProjectController::class, 'exportClauseMatrix'])->name('projects.clauses.export');
     Route::put('/projects/{project}/clauses/{clause}/assessment', [ProjectClauseAssessmentController::class, 'update'])->name('projects.clauses.assessment.update');
 

@@ -6,7 +6,10 @@ use App\Contract\Repositories\IsoProjectRepositoryContract;
 use App\Contract\Repositories\IsoStandardRepositoryContract;
 use App\Contract\Repositories\OrganizationRepositoryContract;
 use App\Contract\Services\GoogleDriveServiceContract;
+use App\Enums\UserRole;
 use App\Models\IsoProject;
+use App\Models\User;
+use App\Services\ActivityLogService;
 use App\Services\ClauseComplianceService;
 use App\Services\CreateIsoProjectService;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +33,7 @@ class ProjectController extends Controller
         protected CreateIsoProjectService $createProjectService,
         protected GoogleDriveServiceContract $googleDriveService,
         protected ClauseComplianceService $clauseComplianceService,
+        protected ActivityLogService $activityLogService,
     ) {
     }
 
@@ -42,15 +46,7 @@ class ProjectController extends Controller
 
         $user = Auth::user();
 
-        if ($user->isConsultantAdmin()) {
-            $projects = $this->isoProjectRepository->allForConsultant();
-        } elseif ($user->isOrganizationAdmin() && $user->organization_id) {
-            $projects = $this->isoProjectRepository->allForOrganization($user->organization_id);
-        } elseif ($user->isDepartmentPic() && $user->department_id) {
-            $projects = $this->isoProjectRepository->allForDepartment($user->department_id);
-        } else {
-            $projects = collect();
-        }
+        $projects = $this->isoProjectRepository->allForUser($user);
 
         $organizations = $user->isConsultantAdmin()
             ? $this->organizationRepository->all(true)
@@ -60,7 +56,15 @@ class ProjectController extends Controller
             ? $this->isoStandardRepository->all(true)
             : collect();
 
-        return view('projects.index', compact('projects', 'organizations', 'isoStandards'));
+        $consultants = $user->isConsultantAdmin()
+            ? User::query()
+                ->whereIn('role', [UserRole::Consultant, UserRole::ConsultantAdmin])
+                ->orderBy('role')
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        return view('projects.index', compact('projects', 'organizations', 'isoStandards', 'consultants'));
     }
 
     /**
@@ -76,6 +80,8 @@ class ProjectController extends Controller
             'iso_standard_id' => ['required', 'integer', 'exists:iso_standards,id'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'consultant_ids' => ['nullable', 'array'],
+            'consultant_ids.*' => ['integer', 'exists:users,id'],
         ]);
 
         try {
@@ -101,16 +107,106 @@ class ProjectController extends Controller
 
         Gate::authorize('view', $project);
 
+        $project->loadMissing(['consultants', 'assignedUsers.department']);
+
         $isGoogleDriveConfigured = $this->googleDriveService->isConfigured();
         $clauseMatrix = $this->clauseComplianceService->buildForProject($project);
         $projectClauses = $project->isoStandard?->clauses ?? collect();
+
+        $availableConsultants = Auth::user()->isConsultantAdmin()
+            ? User::query()
+                ->whereIn('role', [UserRole::Consultant, UserRole::ConsultantAdmin])
+                ->orderBy('role')
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        $availableOrgUsers = Auth::user()->isConsultantAdmin()
+            ? User::query()
+                ->where('organization_id', $project->organization_id)
+                ->whereIn('role', [UserRole::OrganizationAdmin, UserRole::DepartmentPic])
+                ->with('department')
+                ->orderBy('role')
+                ->orderBy('name')
+                ->get()
+            : collect();
 
         return view('projects.show', compact(
             'project',
             'isGoogleDriveConfigured',
             'clauseMatrix',
             'projectClauses',
+            'availableConsultants',
+            'availableOrgUsers',
         ));
+    }
+
+    /**
+     * Sync assigned consultants and organization users for the project (Consultant Admin only).
+     */
+    public function syncMembers(Request $request, int $id): RedirectResponse
+    {
+        $project = $this->isoProjectRepository->find($id);
+        if (! $project) {
+            abort(404, 'Proyek tidak ditemukan.');
+        }
+
+        Gate::authorize('update', $project);
+
+        $validated = $request->validate([
+            'consultant_ids' => ['nullable', 'array'],
+            'consultant_ids.*' => ['integer', 'exists:users,id'],
+            'client_user_ids' => ['nullable', 'array'],
+            'client_user_ids.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        $requestedConsultantIds = array_values(array_unique(array_map('intval', $validated['consultant_ids'] ?? [])));
+        $validConsultantIds = empty($requestedConsultantIds)
+            ? []
+            : User::query()
+                ->whereIn('id', $requestedConsultantIds)
+                ->whereIn('role', [UserRole::Consultant, UserRole::ConsultantAdmin])
+                ->pluck('id')
+                ->all();
+
+        $requestedClientIds = array_values(array_unique(array_map('intval', $validated['client_user_ids'] ?? [])));
+        $validClientIds = [];
+        if (! empty($requestedClientIds)) {
+            $validClientIds = User::query()
+                ->whereIn('id', $requestedClientIds)
+                ->where('organization_id', $project->organization_id)
+                ->whereIn('role', [UserRole::OrganizationAdmin, UserRole::DepartmentPic])
+                ->pluck('id')
+                ->all();
+
+            if (count($validClientIds) !== count($requestedClientIds)) {
+                return back()->withErrors([
+                    'client_user_ids' => 'User organisasi yang dipilih harus berasal dari organisasi/kampus pemilik proyek ini.',
+                ]);
+            }
+        }
+
+        $project->consultants()->sync($validConsultantIds);
+
+        if ($request->has('sync_client_users')) {
+            $project->assignedUsers()->sync($validClientIds);
+        }
+
+        $actor = Auth::user();
+        $this->activityLogService->log(
+            action: 'project_members_updated',
+            description: "{$actor->name} memperbarui penugasan tim pada proyek '{$project->project_name}'.",
+            loggable: $project,
+            userId: $actor->id,
+            organizationId: $project->organization_id,
+            isoProjectId: $project->id,
+            metadata: [
+                'consultant_ids' => $validConsultantIds,
+                'client_user_ids' => $request->has('sync_client_users') ? $validClientIds : null,
+            ],
+        );
+
+        return back()->with('status', 'Penugasan tim konsultan dan akses user proyek berhasil diperbarui.');
     }
 
     /**

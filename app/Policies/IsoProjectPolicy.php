@@ -20,21 +20,7 @@ class IsoProjectPolicy
      */
     public function view(User $user, IsoProject $project): bool
     {
-        if ($user->isConsultantAdmin()) {
-            return true;
-        }
-
-        if ($user->isOrganizationAdmin()) {
-            return (int) $user->organization_id === (int) $project->organization_id;
-        }
-
-        if ($user->isDepartmentPic() && $user->department_id) {
-            return $project->folders()
-                ->whereHas('departmentFolders', fn ($q) => $q->where('department_id', $user->department_id))
-                ->exists();
-        }
-
-        return false;
+        return $user->canAccessProject($project);
     }
 
     /**
@@ -58,7 +44,8 @@ class IsoProjectPolicy
      */
     public function configureFolders(User $user, IsoProject $project): bool
     {
-        return $user->isConsultantAdmin();
+        return $user->isConsultantAdmin()
+            || ($user->isConsultant() && $project->hasAssignedConsultant($user));
     }
 
     /**
@@ -66,12 +53,8 @@ class IsoProjectPolicy
      */
     public function manageGoogleDrive(User $user, IsoProject $project): bool
     {
-        if ($user->isConsultantAdmin()) {
-            return true;
-        }
-
-        if ($user->isOrganizationAdmin()) {
-            return (int) $user->organization_id === (int) $project->organization_id;
+        if ($user->isAnyConsultant() || $user->isOrganizationAdmin()) {
+            return $user->canAccessProject($project);
         }
 
         return false;

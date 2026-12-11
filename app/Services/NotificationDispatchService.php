@@ -37,6 +37,7 @@ class NotificationDispatchService
             'departmentFolder.projectFolder.isoProject',
         ]);
 
+        $project = $document->departmentFolder?->projectFolder?->isoProject;
         $deptId = $document->departmentFolder?->department_id;
         $recipients = collect();
 
@@ -44,7 +45,9 @@ class NotificationDispatchService
             $pics = User::query()
                 ->where('role', UserRole::DepartmentPic)
                 ->where('department_id', $deptId)
-                ->get();
+                ->with('assignedClientProjects')
+                ->get()
+                ->filter(fn (User $pic) => ! $project || $pic->canAccessProject($project));
             $recipients = $recipients->merge($pics);
         }
 
@@ -71,22 +74,34 @@ class NotificationDispatchService
     ): void {
         $document->loadMissing([
             'departmentFolder.department',
-            'departmentFolder.projectFolder.isoProject',
+            'departmentFolder.projectFolder.isoProject.consultants',
         ]);
 
-        $orgId = $document->departmentFolder?->projectFolder?->isoProject?->organization_id;
+        $project = $document->departmentFolder?->projectFolder?->isoProject;
+        $orgId = $project?->organization_id;
 
-        $recipients = User::query()
-            ->where(function ($query) use ($orgId): void {
-                $query->where('role', UserRole::ConsultantAdmin);
-                if ($orgId) {
-                    $query->orWhere(function ($sub) use ($orgId): void {
-                        $sub->where('role', UserRole::OrganizationAdmin)
-                            ->where('organization_id', $orgId);
-                    });
-                }
-            })
-            ->get()
+        $recipients = collect();
+        $assignedConsultants = $project?->consultants ?? collect();
+
+        if ($assignedConsultants->isNotEmpty()) {
+            $recipients = $recipients->merge($assignedConsultants);
+        } else {
+            $recipients = $recipients->merge(
+                User::query()->where('role', UserRole::ConsultantAdmin)->get()
+            );
+        }
+
+        if ($orgId && $project) {
+            $orgAdmins = User::query()
+                ->where('role', UserRole::OrganizationAdmin)
+                ->where('organization_id', $orgId)
+                ->with('assignedClientProjects')
+                ->get()
+                ->filter(fn (User $admin) => $admin->canAccessProject($project));
+            $recipients = $recipients->merge($orgAdmins);
+        }
+
+        $recipients = $recipients
             ->unique('id')
             ->when($actor, fn ($col) => $col->reject(fn (User $u) => (int) $u->id === (int) $actor->id))
             ->values();

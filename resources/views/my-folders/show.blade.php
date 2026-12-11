@@ -247,7 +247,7 @@
 
                             {{-- Actions (Review, Edit, Delete) --}}
                             <div class="flex items-center gap-1 shrink-0">
-                                @if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
+                                @if(Auth::user()->isAnyConsultant() || Auth::user()->isOrganizationAdmin())
                                     <button type="button" 
                                             onclick="openReviewDocModal({{ $doc->id }}, '{{ addslashes($doc->document_name) }}', '{{ addslashes($doc->drive_url) }}', '{{ $doc->status->value }}', '{{ addslashes($doc->review_notes ?? '') }}')"
                                             title="Review Dokumen"
@@ -456,7 +456,7 @@
                                         </svg>
                                     </a>
 
-                                    @if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
+                                    @if(Auth::user()->isAnyConsultant() || Auth::user()->isOrganizationAdmin())
                                         <button type="button" 
                                                 onclick="openReviewDocModal({{ $doc->id }}, '{{ addslashes($doc->document_name) }}', '{{ addslashes($doc->drive_url) }}', '{{ $doc->status->value }}', '{{ addslashes($doc->review_notes ?? '') }}')"
                                                 class="px-2 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition cursor-pointer"

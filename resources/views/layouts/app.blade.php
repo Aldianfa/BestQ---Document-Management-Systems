@@ -83,7 +83,7 @@
                         Menu Utama
                     </div>
                     <div class="space-y-1">
-                        @if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
+                        @if(Auth::user()->isAnyConsultant() || Auth::user()->isOrganizationAdmin())
                             <a href="{{ route('my-tasks.index') }}" 
                                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition {{ request()->routeIs('my-tasks.*') ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                                 <div class="w-7 h-7 rounded-lg flex items-center justify-center {{ request()->routeIs('my-tasks.*') ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-500' }}">

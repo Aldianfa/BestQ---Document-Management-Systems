@@ -12,12 +12,13 @@ class IsoProjectDepartmentFolderPolicy
      */
     public function view(User $user, IsoProjectDepartmentFolder $assignment): bool
     {
-        if ($user->isConsultantAdmin()) {
-            return true;
+        $project = $assignment->projectFolder?->isoProject;
+        if (! $project || ! $user->canAccessProject($project)) {
+            return false;
         }
 
-        if ($user->isOrganizationAdmin()) {
-            return (int) $user->organization_id === (int) $assignment->department?->organization_id;
+        if ($user->isAnyConsultant() || $user->isOrganizationAdmin()) {
+            return true;
         }
 
         if ($user->isDepartmentPic()) {
@@ -32,7 +33,12 @@ class IsoProjectDepartmentFolderPolicy
      */
     public function manageDocuments(User $user, IsoProjectDepartmentFolder $assignment): bool
     {
-        if ($user->isConsultantAdmin()) {
+        $project = $assignment->projectFolder?->isoProject;
+        if (! $project || ! $user->canAccessProject($project)) {
+            return false;
+        }
+
+        if ($user->isAnyConsultant()) {
             return true;
         }
 

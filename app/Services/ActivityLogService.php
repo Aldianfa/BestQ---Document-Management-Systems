@@ -91,11 +91,17 @@ class ActivityLogService
             ->with(['user', 'organization', 'isoProject'])
             ->latest('created_at');
 
-        // Scoping: Consultant sees all; Organization Admin sees only their organization
-        if ($user->isOrganizationAdmin() && $user->organization_id) {
+        // Scoping: Consultant Admin sees all; Consultant sees assigned projects; client users see org/assigned projects
+        if ($user->isConsultant()) {
+            $assignedProjectIds = $user->assignedProjects()->pluck('iso_projects.id')->all();
+            $query->whereIn('iso_project_id', $assignedProjectIds);
+        } elseif (($user->isOrganizationAdmin() || $user->isDepartmentPic()) && $user->organization_id) {
             $query->where('organization_id', $user->organization_id);
-        } elseif ($user->isDepartmentPic() && $user->organization_id) {
-            $query->where('organization_id', $user->organization_id);
+
+            if ($user->hasRestrictedProjectScope()) {
+                $assignedClientProjectIds = $user->assignedClientProjects()->pluck('iso_projects.id')->all();
+                $query->whereIn('iso_project_id', $assignedClientProjectIds);
+            }
         }
 
         if (! empty($filters['project_id'])) {

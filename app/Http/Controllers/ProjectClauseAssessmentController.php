@@ -27,8 +27,8 @@ class ProjectClauseAssessmentController extends Controller
     public function update(Request $request, IsoProject $project, IsoStandardClause $clause): RedirectResponse
     {
         $user = Auth::user();
-        if (! $user || (! $user->isConsultantAdmin() && ! $user->isOrganizationAdmin())) {
-            abort(403, 'Hanya Consultant Admin atau Admin Organisasi yang dapat menetapkan verifikasi akhir klausul.');
+        if (! $user || (! $user->isAnyConsultant() && ! $user->isOrganizationAdmin())) {
+            abort(403, 'Hanya Consultant atau Admin Organisasi yang dapat menetapkan verifikasi akhir klausul.');
         }
 
         Gate::authorize('view', $project);

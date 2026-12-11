@@ -10,7 +10,7 @@
         <div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Manajemen Akun Pengguna & Hak Akses</h1>
             <p class="text-sm text-slate-500 mt-1">
-                Kelola hak akses pengguna: Consultant Admin, Organization Admin, atau Department PIC.
+                Kelola hak akses pengguna: Consultant Admin, Consultant, Organization Admin, atau Department PIC.
             </p>
         </div>
 
@@ -141,6 +141,12 @@
                             data-role-filter="consultant_admin"
                             onclick="setMasterUsersRoleFilter('consultant_admin')"
                             class="master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
+                        Super Admin
+                    </button>
+                    <button type="button" 
+                            data-role-filter="consultant"
+                            onclick="setMasterUsersRoleFilter('consultant')"
+                            class="master-user-role-btn px-2.5 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
                         Consultant
                     </button>
                     <button type="button" 
@@ -195,6 +201,11 @@
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                         <span>Consultant Admin</span>
                                     </span>
+                                @elseif($user->isConsultant())
+                                    <span class="inline-flex items-center gap-1.5 bg-sky-50 text-sky-800 border border-sky-200/70 font-semibold px-2 py-0.5 rounded-md text-xs whitespace-nowrap">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                                        <span>Consultant</span>
+                                    </span>
                                 @elseif($user->isOrganizationAdmin())
                                     <span class="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200/70 font-semibold px-2 py-0.5 rounded-md text-xs whitespace-nowrap">
                                         <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
@@ -210,8 +221,10 @@
                             <td class="py-3.5 px-4 text-xs align-top">
                                 @if($user->organization)
                                     <div class="font-bold text-slate-800 break-words leading-snug">{{ $user->organization->name }}</div>
+                                @elseif($user->isConsultant())
+                                    <span class="text-sky-700 font-medium">Konsultan Proyek ({{ $user->assignedProjects->count() }} proyek)</span>
                                 @else
-                                    <span class="text-slate-400 italic">Konsultan (Lintas Institusi)</span>
+                                    <span class="text-slate-400 italic">Konsultan Admin (Lintas Institusi)</span>
                                 @endif
 
                                 @if($user->department)
@@ -219,11 +232,22 @@
                                         {{ $user->department->name }} <span class="font-mono text-slate-400">({{ $user->department->code }})</span>
                                     </div>
                                 @endif
+
+                                @if(($user->isOrganizationAdmin() || $user->isDepartmentPic()) && $user->assignedClientProjects->isNotEmpty())
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                        @foreach($user->assignedClientProjects as $proj)
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[10px] font-semibold">
+                                                {{ $proj->project_name }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-3.5 px-4 text-right align-top">
                                 <div class="inline-flex items-center justify-end gap-1.5">
                                     <button type="button" 
-                                            onclick="openEditUserModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email) }}', '{{ $user->role->value }}', '{{ $user->organization_id }}', '{{ $user->department_id }}')"
+                                            data-assigned-projects='@json($user->assignedClientProjects->pluck("id")->values())'
+                                            onclick="openEditUserModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email) }}', '{{ $user->role->value }}', '{{ $user->organization_id }}', '{{ $user->department_id }}', this)"
                                             class="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shadow-2xs transition">
                                         <span>Edit</span>
                                     </button>
@@ -328,8 +352,10 @@
                 <select id="create_role" 
                         name="role" 
                         required 
+                        onchange="refreshProjectScopeBox('create')"
                         class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
-                    <option value="consultant_admin">Consultant Admin (Akses Penuh Seluruh Proyek & Master Data)</option>
+                    <option value="consultant_admin">Consultant Admin (Super Admin & Master Data)</option>
+                    <option value="consultant">Consultant (Konsultan ISO — Hanya Proyek Ditugaskan)</option>
                     <option value="organization_admin">Organization Admin (Pengelola Organisasi / Asesor Internal)</option>
                     <option value="department_pic">Department PIC (Pengelola Berkas Departemen Tertentu)</option>
                 </select>
@@ -363,6 +389,12 @@
                         <option value="">-- Pilih Departemen --</option>
                     </select>
                 </div>
+            </div>
+
+            <div id="create_project_scope_box" class="hidden rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2">
+                <div class="text-xs font-semibold text-slate-700">Batasi Akses ke Proyek Tertentu (Opsional)</div>
+                <p class="text-[11px] text-slate-500">Kosongkan agar bisa mengakses seluruh proyek organisasinya, atau centang proyek tertentu saja.</p>
+                <div id="create_project_checkboxes" class="max-h-32 overflow-y-auto space-y-1.5 pt-1"></div>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
@@ -405,6 +437,7 @@
         <form id="form-edit-user" method="POST" action="" class="space-y-4">
             @csrf
             @method('PUT')
+            <input type="hidden" name="sync_project_ids" value="1">
 
             <div>
                 <label for="edit_name" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
@@ -446,8 +479,10 @@
                 <select id="edit_role" 
                         name="role" 
                         required 
+                        onchange="refreshProjectScopeBox('edit')"
                         class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
                     <option value="consultant_admin">Consultant Admin</option>
+                    <option value="consultant">Consultant</option>
                     <option value="organization_admin">Organization Admin</option>
                     <option value="department_pic">Department PIC</option>
                 </select>
@@ -483,6 +518,12 @@
                 </div>
             </div>
 
+            <div id="edit_project_scope_box" class="hidden rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2">
+                <div class="text-xs font-semibold text-slate-700">Batasi Akses ke Proyek Tertentu (Opsional)</div>
+                <p class="text-[11px] text-slate-500">Kosongkan agar bisa mengakses seluruh proyek organisasinya, atau centang proyek tertentu saja.</p>
+                <div id="edit_project_checkboxes" class="max-h-32 overflow-y-auto space-y-1.5 pt-1"></div>
+            </div>
+
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button type="button" 
                         onclick="document.getElementById('modal-edit-user').classList.add('hidden')"
@@ -499,7 +540,44 @@
 </div>
 
 <script>
-    function updateDeptDropdown(context, targetDeptId = null) {
+    const masterOrgProjects = @json($projects);
+
+    function refreshProjectScopeBox(context, selectedProjectIds = []) {
+        const roleEl = document.getElementById(context + '_role');
+        const orgEl = document.getElementById(context + '_org_id');
+        const boxEl = document.getElementById(context + '_project_scope_box');
+        const listEl = document.getElementById(context + '_project_checkboxes');
+        if (!roleEl || !orgEl || !boxEl || !listEl) return;
+
+        const role = roleEl.value;
+        const orgId = parseInt(orgEl.value || '0', 10);
+        const isClientRole = role === 'organization_admin' || role === 'department_pic';
+
+        if (!isClientRole || !orgId) {
+            boxEl.classList.add('hidden');
+            listEl.innerHTML = '';
+            return;
+        }
+
+        const orgProjects = masterOrgProjects.filter(p => Number(p.organization_id) === orgId);
+        boxEl.classList.remove('hidden');
+
+        if (orgProjects.length === 0) {
+            listEl.innerHTML = '<div class="text-[11px] text-slate-400 italic">Organisasi ini belum memiliki proyek ISO.</div>';
+            return;
+        }
+
+        const selectedSet = new Set((selectedProjectIds || []).map(Number));
+        listEl.innerHTML = orgProjects.map(p => {
+            const checked = selectedSet.has(Number(p.id)) ? 'checked' : '';
+            return `<label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input type="checkbox" name="project_ids[]" value="${p.id}" ${checked} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                <span>${p.project_name}</span>
+            </label>`;
+        }).join('');
+    }
+
+    function updateDeptDropdown(context, targetDeptId = null, selectedProjectIds = []) {
         const orgSelect = document.getElementById(context + '_org_id');
         const deptSelect = document.getElementById(context + '_dept_id');
         const selectedOption = orgSelect.options[orgSelect.selectedIndex];
@@ -522,17 +600,28 @@
                 console.error(e);
             }
         }
+
+        refreshProjectScopeBox(context, selectedProjectIds);
     }
 
-    function openEditUserModal(id, name, email, role, orgId, deptId) {
+    function openEditUserModal(id, name, email, role, orgId, deptId, btnEl = null) {
         document.getElementById('form-edit-user').action = '/master/users/' + id;
         document.getElementById('edit_name').value = name;
         document.getElementById('edit_email').value = email;
         document.getElementById('edit_password').value = '';
         document.getElementById('edit_role').value = role;
         document.getElementById('edit_org_id').value = orgId || '';
-        
-        updateDeptDropdown('edit', deptId);
+
+        let assignedProjectIds = [];
+        if (btnEl && btnEl.dataset.assignedProjects) {
+            try {
+                assignedProjectIds = JSON.parse(btnEl.dataset.assignedProjects) || [];
+            } catch (e) {
+                assignedProjectIds = [];
+            }
+        }
+
+        updateDeptDropdown('edit', deptId, assignedProjectIds);
         
         document.getElementById('modal-edit-user').classList.remove('hidden');
     }

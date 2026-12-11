@@ -4,10 +4,37 @@ namespace App\Repositories;
 
 use App\Contract\Repositories\IsoProjectRepositoryContract;
 use App\Models\IsoProject;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
 class IsoProjectRepository implements IsoProjectRepositoryContract
 {
+    /**
+     * Get all projects accessible by the given user according to role and project assignments.
+     *
+     * @return Collection<int, IsoProject>
+     */
+    public function allForUser(User $user): Collection
+    {
+        if ($user->isConsultantAdmin()) {
+            return $this->allForConsultant();
+        }
+
+        if ($user->isConsultant()) {
+            return $this->allForAssignedConsultant($user->id);
+        }
+
+        if ($user->isOrganizationAdmin() && $user->organization_id) {
+            return $this->allForOrganization($user->organization_id, $user);
+        }
+
+        if ($user->isDepartmentPic() && $user->department_id) {
+            return $this->allForDepartment($user->department_id, $user);
+        }
+
+        return new Collection();
+    }
+
     /**
      * Get all projects for consultant admin overview.
      *
@@ -16,39 +43,70 @@ class IsoProjectRepository implements IsoProjectRepositoryContract
     public function allForConsultant(): Collection
     {
         return IsoProject::query()
-            ->with(['organization', 'isoStandard', 'googleDriveConnection'])
+            ->with(['organization', 'isoStandard', 'googleDriveConnection', 'consultants', 'assignedUsers'])
             ->withCount('folders')
             ->orderByDesc('created_at')
             ->get();
     }
 
     /**
-     * Get all projects belonging to an organization.
+     * Get all projects assigned to a specific Consultant user.
      *
      * @return Collection<int, IsoProject>
      */
-    public function allForOrganization(int $organizationId): Collection
+    public function allForAssignedConsultant(int $userId): Collection
     {
         return IsoProject::query()
+            ->whereHas('consultants', fn ($query) => $query->where('users.id', $userId))
+            ->with(['organization', 'isoStandard', 'googleDriveConnection', 'consultants', 'assignedUsers'])
+            ->withCount('folders')
+            ->orderByDesc('created_at')
+            ->get();
+    }
+
+    /**
+     * Get all projects belonging to an organization (optionally scoped by user assignments).
+     *
+     * @return Collection<int, IsoProject>
+     */
+    public function allForOrganization(int $organizationId, ?User $user = null): Collection
+    {
+        $query = IsoProject::query()
             ->where('organization_id', $organizationId)
-            ->with(['organization', 'isoStandard', 'googleDriveConnection'])
+            ->with(['organization', 'isoStandard', 'googleDriveConnection', 'consultants', 'assignedUsers'])
             ->withCount('folders')
-            ->orderByDesc('created_at')
-            ->get();
+            ->orderByDesc('created_at');
+
+        if ($user && $user->hasRestrictedProjectScope()) {
+            $query->whereHas('assignedUsers', fn ($q) => $q->where('users.id', $user->id));
+        }
+
+        return $query->get();
     }
 
     /**
-     * Get all projects where the given department has assigned folders.
+     * Get all projects where the given department has assigned folders (optionally scoped by user assignments).
      *
      * @return Collection<int, IsoProject>
      */
-    public function allForDepartment(int $departmentId): Collection
+    public function allForDepartment(int $departmentId, ?User $user = null): Collection
     {
-        return IsoProject::query()
+        $query = IsoProject::query()
             ->whereHas('folders.departmentFolders', fn ($query) => $query->where('department_id', $departmentId))
-            ->with(['organization', 'isoStandard'])
-            ->orderByDesc('created_at')
-            ->get();
+            ->with(['organization', 'isoStandard', 'consultants'])
+            ->orderByDesc('created_at');
+
+        if ($user) {
+            if ($user->organization_id) {
+                $query->where('organization_id', $user->organization_id);
+            }
+
+            if ($user->hasRestrictedProjectScope()) {
+                $query->whereHas('assignedUsers', fn ($q) => $q->where('users.id', $user->id));
+            }
+        }
+
+        return $query->get();
     }
 
     /**

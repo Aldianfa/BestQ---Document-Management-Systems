@@ -6,7 +6,9 @@ use App\Contract\Repositories\IsoProjectRepositoryContract;
 use App\Contract\Repositories\IsoStandardRepositoryContract;
 use App\Contract\Repositories\OrganizationRepositoryContract;
 use App\Enums\ProjectStatus;
+use App\Enums\UserRole;
 use App\Models\IsoProject;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -32,7 +34,8 @@ class CreateIsoProjectService
      *     project_name: string,
      *     status?: ProjectStatus|string,
      *     start_date?: string|null,
-     *     end_date?: string|null
+     *     end_date?: string|null,
+     *     consultant_ids?: list<int|string>
      * } $data
      * @return array{
      *     project: IsoProject,
@@ -69,6 +72,16 @@ class CreateIsoProjectService
             ]);
 
             $generationReport = $this->folderGenerationService->generate($project);
+
+            if (! empty($data['consultant_ids']) && is_array($data['consultant_ids'])) {
+                $validConsultantIds = User::query()
+                    ->whereIn('id', array_map('intval', $data['consultant_ids']))
+                    ->whereIn('role', [UserRole::Consultant, UserRole::ConsultantAdmin])
+                    ->pluck('id')
+                    ->all();
+
+                $project->consultants()->sync($validConsultantIds);
+            }
 
             return [
                 'project' => $project,

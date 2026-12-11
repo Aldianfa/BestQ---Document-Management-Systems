@@ -13,16 +13,13 @@ class IsoProjectFolderDocumentPolicy
     public function view(User $user, IsoProjectFolderDocument $document): bool
     {
         $assignment = $document->departmentFolder;
-        if (! $assignment) {
+        $project = $assignment?->projectFolder?->isoProject;
+        if (! $assignment || ! $project || ! $user->canAccessProject($project)) {
             return false;
         }
 
-        if ($user->isConsultantAdmin()) {
+        if ($user->isAnyConsultant() || $user->isOrganizationAdmin()) {
             return true;
-        }
-
-        if ($user->isOrganizationAdmin()) {
-            return (int) $user->organization_id === (int) $assignment->department?->organization_id;
         }
 
         if ($user->isDepartmentPic()) {
@@ -37,20 +34,7 @@ class IsoProjectFolderDocumentPolicy
      */
     public function update(User $user, IsoProjectFolderDocument $document): bool
     {
-        if ($user->isConsultantAdmin()) {
-            return true;
-        }
-
-        $assignment = $document->departmentFolder;
-        if (! $assignment) {
-            return false;
-        }
-
-        if ($user->isDepartmentPic()) {
-            return (int) $user->department_id === (int) $assignment->department_id;
-        }
-
-        return false;
+        return $this->canModifyDocument($user, $document);
     }
 
     /**
@@ -58,20 +42,7 @@ class IsoProjectFolderDocumentPolicy
      */
     public function delete(User $user, IsoProjectFolderDocument $document): bool
     {
-        if ($user->isConsultantAdmin()) {
-            return true;
-        }
-
-        $assignment = $document->departmentFolder;
-        if (! $assignment) {
-            return false;
-        }
-
-        if ($user->isDepartmentPic()) {
-            return (int) $user->department_id === (int) $assignment->department_id;
-        }
-
-        return false;
+        return $this->canModifyDocument($user, $document);
     }
 
     /**
@@ -79,16 +50,12 @@ class IsoProjectFolderDocumentPolicy
      */
     public function review(User $user, IsoProjectFolderDocument $document): bool
     {
-        if ($user->isConsultantAdmin()) {
-            return true;
-        }
-
         $project = $document->departmentFolder?->projectFolder?->isoProject;
-        if ($user->isOrganizationAdmin() && $user->organization_id && (int) $user->organization_id === (int) $project?->organization_id) {
-            return true;
+        if (! $project || ! $user->canAccessProject($project)) {
+            return false;
         }
 
-        return false;
+        return $user->isAnyConsultant() || $user->isOrganizationAdmin();
     }
 
     /**
@@ -96,15 +63,25 @@ class IsoProjectFolderDocumentPolicy
      */
     public function resubmit(User $user, IsoProjectFolderDocument $document): bool
     {
-        if ($user->isConsultantAdmin()) {
-            return true;
-        }
+        return $this->canModifyDocument($user, $document);
+    }
 
+    /**
+     * Shared authorization check for modifying or resubmitting a document reference.
+     */
+    protected function canModifyDocument(User $user, IsoProjectFolderDocument $document): bool
+    {
         $assignment = $document->departmentFolder;
-        if ($user->isDepartmentPic() && (int) $user->department_id === (int) $assignment?->department_id) {
+        $project = $assignment?->projectFolder?->isoProject;
+        if (! $assignment || ! $project || ! $user->canAccessProject($project)) {
+            return false;
+        }
+
+        if ($user->isAnyConsultant()) {
             return true;
         }
 
-        return false;
+        return $user->isDepartmentPic()
+            && (int) $user->department_id === (int) $assignment->department_id;
     }
 }

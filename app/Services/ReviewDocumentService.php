@@ -42,12 +42,10 @@ class ReviewDocumentService
         ?string $notes = null,
         ?array $clauseIds = null,
     ): IsoProjectFolderDocument {
-        // Enforce permissions: Consultant Admin or Organization Admin of the same org
+        // Enforce permissions: Consultant Admin, assigned Consultant, or authorized Organization Admin
         $project = $document->departmentFolder?->projectFolder?->isoProject;
-        if (! $reviewer->isConsultantAdmin()) {
-            if (! $reviewer->isOrganizationAdmin() || $reviewer->organization_id !== $project?->organization_id) {
-                throw new AuthorizationException('Anda tidak memiliki wewenang untuk meninjau berkas dokumen ini.');
-            }
+        if (! $project || ! $reviewer->canAccessProject($project) || (! $reviewer->isAnyConsultant() && ! $reviewer->isOrganizationAdmin())) {
+            throw new AuthorizationException('Anda tidak memiliki wewenang untuk meninjau berkas dokumen ini.');
         }
 
         if ($status === DocumentReviewStatus::Pending) {

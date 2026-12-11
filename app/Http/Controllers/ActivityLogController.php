@@ -28,9 +28,9 @@ class ActivityLogController extends Controller
     {
         $user = Auth::user();
 
-        // Only Consultant Admin and Organization Admin can view audit logs
-        if (! $user->isConsultantAdmin() && ! $user->isOrganizationAdmin()) {
-            abort(403, 'Akses terbatas untuk Consultant Admin dan Organization Admin.');
+        // Only Consultant Admin, assigned Consultants, and Organization Admin can view audit logs
+        if (! $user->isAnyConsultant() && ! $user->isOrganizationAdmin()) {
+            abort(403, 'Akses terbatas untuk Consultant dan Organization Admin.');
         }
 
         $filters = [
@@ -42,9 +42,7 @@ class ActivityLogController extends Controller
 
         $logs = $this->activityLogService->paginate($user, $filters, 20);
 
-        $projects = $user->isConsultantAdmin()
-            ? $this->projectRepository->allForConsultant()
-            : $this->projectRepository->allForOrganization($user->organization_id);
+        $projects = $this->projectRepository->allForUser($user);
 
         $organizations = $user->isConsultantAdmin()
             ? $this->organizationRepository->all(true)

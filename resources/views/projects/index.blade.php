@@ -201,6 +201,15 @@
                             <td class="py-3.5 px-4 align-top">
                                 <div class="font-semibold text-slate-800 text-xs break-words leading-snug">{{ $project->organization?->name }}</div>
                                 <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ $project->organization?->code }}</div>
+                                @if($project->consultants->isNotEmpty())
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                        @foreach($project->consultants as $c)
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/70 text-[10px] font-semibold">
+                                                {{ $c->name }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-3.5 px-3 text-center align-top">
                                 <span class="inline-flex items-center bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded-md text-xs border border-blue-100 whitespace-nowrap">
@@ -220,8 +229,8 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-right align-top">
-                                <div class="inline-flex items-center justify-end">
-                                    @if(Auth::user()->isConsultantAdmin())
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    @if(Auth::user()->isAnyConsultant())
                                         <a href="{{ route('projects.folders.index', $project->id) }}" 
                                            class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition border border-blue-200/60 whitespace-nowrap">
                                             <span>Kelola Folder</span>
@@ -351,6 +360,23 @@
                                class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
                     </div>
                 </div>
+
+                @if(isset($consultants) && $consultants->isNotEmpty())
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+                            Tugaskan Konsultan (Opsional)
+                        </label>
+                        <div class="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                            @foreach($consultants as $consultant)
+                                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                    <input type="checkbox" name="consultant_ids[]" value="{{ $consultant->id }}" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="font-medium">{{ $consultant->name }}</span>
+                                    <span class="text-[10px] text-slate-400">({{ $consultant->role->label() }})</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
                 <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                     <button type="button" 

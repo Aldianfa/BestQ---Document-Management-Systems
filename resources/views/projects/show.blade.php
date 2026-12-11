@@ -78,17 +78,37 @@
                         <span>{{ $project->start_date ? $project->start_date->format('d/m/Y') : '-' }} - {{ $project->end_date ? $project->end_date->format('d/m/Y') : '-' }}</span>
                     @endif
                 </div>
+                @if($project->consultants->isNotEmpty())
+                    <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11px] font-semibold text-slate-500">Konsultan:</span>
+                        @foreach($project->consultants as $c)
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200/70 text-[11px] font-semibold">
+                                {{ $c->name }}
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
-            @if(Auth::user()->isConsultantAdmin())
-                <a href="{{ route('projects.folders.index', $project->id) }}" 
-                   class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-3.5 rounded-xl shadow-xs hover:shadow transition text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-                    </svg>
-                    <span>Kelola Folder</span>
-                </a>
-            @endif
+            <div class="flex items-center gap-2 shrink-0 self-start sm:self-auto flex-wrap">
+                @if(Auth::user()->isConsultantAdmin())
+                    <button type="button"
+                            onclick="document.getElementById('modal-project-members').classList.remove('hidden')"
+                            class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold py-2 px-3.5 rounded-xl shadow-2xs transition text-xs inline-flex items-center gap-1.5 cursor-pointer">
+                        <span>Atur Tim Proyek</span>
+                    </button>
+                @endif
+
+                @can('configureFolders', $project)
+                    <a href="{{ route('projects.folders.index', $project->id) }}" 
+                       class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-3.5 rounded-xl shadow-xs hover:shadow transition text-xs inline-flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                        </svg>
+                        <span>Kelola Folder</span>
+                    </a>
+                @endcan
+            </div>
         </div>
 
         {{-- Row 2: Calm Utility Bar (Google Drive + View Switcher) --}}
@@ -533,7 +553,7 @@
                                                                                 </svg>
                                                                             </a>
 
-                                                                            @if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
+                                                                            @if(Auth::user()->isAnyConsultant() || Auth::user()->isOrganizationAdmin())
                                                                                 <button type="button"
                                                                                         id="btn-review-doc-{{ $doc->id }}"
                                                                                         data-doc-id="{{ $doc->id }}"
@@ -585,7 +605,7 @@
             @php
                 $cmSummary = $clauseMatrix['summary'];
                 $cmRows = $clauseMatrix['rows'];
-                $canAssessClauses = Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin();
+                $canAssessClauses = Auth::user()->isAnyConsultant() || Auth::user()->isOrganizationAdmin();
             @endphp
 
             {{-- Summary Strip + Export CSV --}}
@@ -1219,8 +1239,72 @@
     </div>
 </div>
 
+{{-- MODAL: ATUR TIM PROYEK (CONSULTANT & USER ORGANISASI) --}}
+@if(Auth::user()->isConsultantAdmin())
+    <div id="modal-project-members" class="hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Atur Tim Konsultan &amp; User Proyek</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ $project->project_name }} ({{ $project->organization?->name }})</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-project-members').classList.add('hidden')"
+                        class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">✕</button>
+            </div>
+
+            <form method="POST" action="{{ route('projects.members.sync', $project->id) }}" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="sync_client_users" value="1">
+
+                <div>
+                    <div class="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Konsultan Penanggung Jawab</div>
+                    <div class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                        @forelse($availableConsultants as $consultant)
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="consultant_ids[]" value="{{ $consultant->id }}"
+                                       {{ $project->consultants->contains('id', $consultant->id) ? 'checked' : '' }}
+                                       class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span class="font-medium">{{ $consultant->name }}</span>
+                                <span class="text-[10px] text-slate-400">({{ $consultant->role->label() }})</span>
+                            </label>
+                        @empty
+                            <div class="text-xs text-slate-400 italic">Belum ada akun konsultan terdaftar.</div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">User Organisasi (Opsional — Pembatasan Proyek)</div>
+                    <p class="text-[11px] text-slate-500 mb-1.5">User yang dicentang hanya dapat mengakses proyek yang ditugaskan kepadanya di organisasi ini.</p>
+                    <div class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                        @forelse($availableOrgUsers as $orgUser)
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="client_user_ids[]" value="{{ $orgUser->id }}"
+                                       {{ $project->assignedUsers->contains('id', $orgUser->id) ? 'checked' : '' }}
+                                       class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span class="font-medium">{{ $orgUser->name }}</span>
+                                <span class="text-[10px] text-slate-400">({{ $orgUser->role->label() }}{{ $orgUser->department ? ' - ' . $orgUser->department->code : '' }})</span>
+                            </label>
+                        @empty
+                            <div class="text-xs text-slate-400 italic">Belum ada Org Admin / Dept PIC pada organisasi ini.</div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('modal-project-members').classList.add('hidden')"
+                            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Batal</button>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Simpan Tim Proyek</button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endif
+
 {{-- MODAL: VERIFIKASI AKHIR / ATUR STATUS KLAUSUL (CARA 2) --}}
-@if(Auth::user()->isConsultantAdmin() || Auth::user()->isOrganizationAdmin())
+@if(Auth::user()->isAnyConsultant() || Auth::user()->isOrganizationAdmin())
     <div id="modal-clause-assessment" class="hidden fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
         <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">

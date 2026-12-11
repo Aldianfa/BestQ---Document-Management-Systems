@@ -48,7 +48,7 @@ class DashboardAnalyticsService
             throw new AuthorizationException('Akun Anda belum terhubung ke unit kerja mana pun.');
         }
 
-        $projects = $this->projectRepository->allForDepartment($pic->department_id);
+        $projects = $this->projectRepository->allForUser($pic);
         $selectedProject = $projectId
             ? $projects->firstWhere('id', $projectId)
             : null;
@@ -64,6 +64,9 @@ class DashboardAnalyticsService
 
         if ($selectedProject) {
             $query->whereHas('projectFolder', fn ($q) => $q->where('iso_project_id', $selectedProject->id));
+        } elseif ($pic->hasRestrictedProjectScope()) {
+            $allowedProjectIds = $projects->pluck('id')->all();
+            $query->whereHas('projectFolder', fn ($q) => $q->whereIn('iso_project_id', $allowedProjectIds));
         }
 
         $assignments = $query->get();
@@ -163,13 +166,11 @@ class DashboardAnalyticsService
      */
     public function getProjectReadinessData(User $user, ?int $projectId = null): array
     {
-        if (! $user->isConsultantAdmin() && ! $user->isOrganizationAdmin()) {
-            throw new AuthorizationException('Akses terbatas untuk Consultant Admin dan Organization Admin.');
+        if (! $user->isAnyConsultant() && ! $user->isOrganizationAdmin()) {
+            throw new AuthorizationException('Akses terbatas untuk Consultant dan Organization Admin.');
         }
 
-        $projects = $user->isConsultantAdmin()
-            ? $this->projectRepository->allForConsultant()
-            : ($user->organization_id ? $this->projectRepository->allForOrganization($user->organization_id) : collect());
+        $projects = $this->projectRepository->allForUser($user);
 
         $targetProjectId = $projectId ?? $projects->first()?->id;
         $selectedProject = null;
@@ -181,8 +182,8 @@ class DashboardAnalyticsService
                 throw new AuthorizationException('Proyek ISO tidak ditemukan.');
             }
 
-            if ($user->isOrganizationAdmin() && (int) $selectedProject->organization_id !== (int) $user->organization_id) {
-                throw new AuthorizationException('Anda tidak memiliki izin melihat rekap proyek organisasi lain.');
+            if (! $user->canAccessProject($selectedProject)) {
+                throw new AuthorizationException('Anda tidak memiliki izin melihat rekap proyek ini.');
             }
         }
 
@@ -328,13 +329,11 @@ class DashboardAnalyticsService
      */
     public function getAdminTasksData(User $admin, ?int $projectId = null): array
     {
-        if (! $admin->isConsultantAdmin() && ! $admin->isOrganizationAdmin()) {
-            throw new AuthorizationException('Akses terbatas untuk Consultant Admin dan Organization Admin.');
+        if (! $admin->isAnyConsultant() && ! $admin->isOrganizationAdmin()) {
+            throw new AuthorizationException('Akses terbatas untuk Consultant dan Organization Admin.');
         }
 
-        $projects = $admin->isConsultantAdmin()
-            ? $this->projectRepository->allForConsultant()
-            : ($admin->organization_id ? $this->projectRepository->allForOrganization($admin->organization_id) : collect());
+        $projects = $this->projectRepository->allForUser($admin);
 
         $selectedProject = null;
         if ($projectId !== null) {
