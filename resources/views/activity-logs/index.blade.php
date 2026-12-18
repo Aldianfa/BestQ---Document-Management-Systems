@@ -77,6 +77,8 @@
                     <option value="document_resubmitted" {{ ($filters['action'] ?? null) === 'document_resubmitted' ? 'selected' : '' }}>Pengajuan Ulang Revisi</option>
                     <option value="document_updated" {{ ($filters['action'] ?? null) === 'document_updated' ? 'selected' : '' }}>Pembaruan Data Dokumen</option>
                     <option value="document_deleted" {{ ($filters['action'] ?? null) === 'document_deleted' ? 'selected' : '' }}>Penghapusan Referensi</option>
+                    <option value="project_members_updated" {{ ($filters['action'] ?? null) === 'project_members_updated' ? 'selected' : '' }}>Penugasan Tim Proyek</option>
+                    <option value="clause_assessment_updated" {{ ($filters['action'] ?? null) === 'clause_assessment_updated' ? 'selected' : '' }}>Verifikasi Status Klausul</option>
                 </select>
             </div>
 
@@ -113,7 +115,7 @@
                 <thead>
                     <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 text-xs font-semibold uppercase tracking-wider">
                         <th class="py-3 px-4 w-52">Pengguna &amp; Waktu</th>
-                        <th class="py-3 px-3 w-32 text-center">Tipe Aksi</th>
+                        <th class="py-3 px-3 w-36 text-center">Tipe Aksi</th>
                         <th class="py-3 px-4">Dokumen, Proyek &amp; Rincian</th>
                         <th class="py-3 px-4 w-24 text-right">Detail</th>
                     </tr>
@@ -133,7 +135,8 @@
                                 'department_reminder_sent' => 'Pengingat PIC',
                                 'clause_assessment_updated' => 'Status Klausul',
                                 'clause_assessment_reset' => 'Reset Klausul',
-                                default => $log->action,
+                                'project_members_updated' => 'Tim Proyek',
+                                default => \Illuminate\Support\Str::of($log->action)->replace('_', ' ')->title()->toString(),
                             };
                             $docTitle = $log->metadata['document_name'] ?? null;
                             $logPayload = [
@@ -171,48 +174,22 @@
                             </td>
 
                             {{-- Action Badge --}}
-                            <td class="py-3 px-3 text-center align-top whitespace-nowrap">
-                                @if($log->action === 'document_approved')
-                                    <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Disetujui</span>
-                                    </span>
-                                @elseif($log->action === 'document_needs_revision')
-                                    <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Minta Revisi</span>
-                                    </span>
-                                @elseif($log->action === 'document_resubmitted')
-                                    <span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 border border-indigo-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Revisi Diajukan</span>
-                                    </span>
-                                @elseif($log->action === 'document_submitted')
-                                    <span class="inline-flex items-center gap-1 bg-blue-50 text-blue-800 border border-blue-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Dokumen Masuk</span>
-                                    </span>
-                                @elseif($log->action === 'document_updated')
-                                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-800 border border-slate-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Pembaruan</span>
-                                    </span>
-                                @elseif($log->action === 'document_deleted')
-                                    <span class="inline-flex items-center gap-1 bg-rose-50 text-rose-800 border border-rose-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Dihapus</span>
-                                    </span>
-                                @elseif($log->action === 'google_drive_connected')
-                                    <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Drive Terhubung</span>
-                                    </span>
-                                @elseif($log->action === 'google_drive_disconnected')
-                                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 border border-slate-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Drive Diputus</span>
-                                    </span>
-                                @elseif($log->action === 'department_reminder_sent')
-                                    <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        <span>Pengingat PIC</span>
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-800 border border-purple-200/80 font-semibold px-2 py-0.5 rounded-md text-2xs">
-                                        {{ $actionLabel }}
-                                    </span>
-                                @endif
+                            <td class="py-3 px-3 text-center align-top">
+                                @php
+                                    $badgeTone = match($log->action) {
+                                        'document_approved', 'google_drive_connected' => 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+                                        'document_needs_revision', 'department_reminder_sent' => 'bg-amber-50 text-amber-800 border-amber-200/80',
+                                        'document_resubmitted' => 'bg-indigo-50 text-indigo-800 border-indigo-200/80',
+                                        'document_submitted' => 'bg-blue-50 text-blue-800 border-blue-200/80',
+                                        'project_members_updated' => 'bg-sky-50 text-sky-800 border-sky-200/80',
+                                        'document_deleted' => 'bg-rose-50 text-rose-800 border-rose-200/80',
+                                        'document_updated', 'google_drive_disconnected' => 'bg-slate-100 text-slate-700 border-slate-200/80',
+                                        default => 'bg-purple-50 text-purple-800 border-purple-200/80',
+                                    };
+                                @endphp
+                                <span class="inline-flex items-center justify-center max-w-full border font-semibold px-2 py-0.5 rounded-md text-[11px] leading-tight break-words {{ $badgeTone }}">
+                                    {{ $actionLabel }}
+                                </span>
                             </td>
 
                             {{-- Document, Project & Context Combined --}}
