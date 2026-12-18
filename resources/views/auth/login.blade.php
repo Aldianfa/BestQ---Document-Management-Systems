@@ -6,7 +6,7 @@
     <div class="bg-white border border-slate-200/80 rounded-3xl shadow-sm p-7 sm:p-9">
         {{-- Header --}}
         <div class="mb-7 text-center">
-            <img src="{{ asset('images/bestq-logo.png') }}" alt="Best-Q Institute" class="h-14 w-auto mx-auto object-contain mb-4">
+            <img src="{{ asset('images/bestq-logo.png') }}" alt="BestQ DMS" class="h-12 w-auto mx-auto object-contain mb-4">
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Masuk ke Sistem ISO DMS</h1>
             <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
                 Dokumentasi & Sistem Manajemen ISO Terstandarisasi Google Drive

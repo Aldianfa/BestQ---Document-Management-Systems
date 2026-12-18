@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Terms of Service - BestQ ISO DMS</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/bestq-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/bestq-icon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#f0f3f8] text-slate-800 font-sans antialiased min-h-full text-sm selection:bg-blue-100 selection:text-blue-900">
     <div class="min-h-screen flex flex-col justify-between p-4 sm:p-6">
         <header class="max-w-4xl w-full mx-auto bg-white rounded-2xl py-3.5 px-6 shadow-sm border border-slate-200/70 flex items-center justify-between gap-4">
             <a href="{{ route('login') }}" class="flex items-center gap-3.5">
-                <img src="{{ asset('images/bestq-logo.png') }}" alt="Best-Q Institute" class="h-9 w-auto object-contain shrink-0">
+                <img src="{{ asset('images/bestq-logo.png') }}" alt="BestQ DMS" class="h-9 w-auto object-contain shrink-0">
                 <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
                 <div class="hidden sm:flex flex-col">
                     <span class="text-xs font-bold text-blue-700 tracking-wide uppercase leading-none">ISO DMS</span>

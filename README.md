@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/images/bestq-logo.png" alt="Best-Q Institute Logo" width="240">
+  <img src="public/images/bestq-logo.png" alt="BestQ DMS Logo" width="240">
 </p>
 
 # BestQ DMS — ISO Document Management System
